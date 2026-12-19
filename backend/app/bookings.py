@@ -119,7 +119,7 @@ def offers(zone_id:str,vehicle:Literal['car','two_wheeler'],db=Depends(get_db)):
 
 @router.post('/reserve/{ident}',status_code=201)
 def reserve(ident:str,vehicle:Literal['car','two_wheeler'],user=Depends(current_user),db=Depends(get_db)):
-    w=db.get(Window,ident)
+    w=db.get(Window,ident,with_for_update=True)
     if not w or vehicle!=w.vehicle or rate(db,w)!=w.charge:
         raise HTTPException(409,'Offer no longer valid for this vehicle')
     changed=db.execute(update(Window).where(Window.id==ident,Window.start>now().isoformat(),

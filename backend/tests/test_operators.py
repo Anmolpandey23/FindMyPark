@@ -1,0 +1,53 @@
+from datetime import timedelta
+from app.db import now, User
+from app.bookings import IST
+
+
+def test_operator(client, monkeypatch):
+    path = '/api/v1/operators'
+    def login(name, admin=False):
+        data = dict(email=name+'@example.test', password='test-operator-password')
+        result = client.post('/api/v1/auth/register', json=data)
+        if admin:
+            with client.factory() as db:
+                db.get(User, result.json()['id']).admin=True
+                db.commit()
+        assert client.post(path+'/login',json=data).status_code==200
+
+    assert client.get(path).status_code==401
+    client.post('/api/v1/driver-session')
+    login('owner')
+    data=dict(name='Test lot', lat=21.15, lon=79.08, vehicle='car', capacity=2, price=30,
+              hours=None, evidence='test only evidence')
+    site=path+'/sites/'+client.post(path+'/sites',json=data).json()['id']
+    review=dict(approve=True, until=(now()+timedelta(days=3)).isoformat(), source='test only review')
+    assert client.post(site+'/review', json=review).status_code==403
+    login('reviewer',True)
+    assert len(client.get(path).json()['pending'])==1
+    zone=client.post(site+'/review',json=review).json()['zone']
+    assert client.post(site+'/price',json={'price':50}).status_code==404
+    login('owner')
+    assert client.post(site+'/price',json={'price':50}).status_code==200
+    start=(now().astimezone(IST)+timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+    offer=dict(start=start.isoformat(), allocation=1, vehicle='car', operator_allotted=True, proof='operator allocation')
+    wid=client.post(site+'/hours', json=offer).json()['id']
+    hour=site+'/hours/'+wid
+    assert client.post(hour,json={'allocation':3}).status_code==409
+    base='/api/v1/bookings/'
+    assert '50' in client.get(base+'windows/'+zone+'?vehicle=car').json()[0]['charge']
+    reserve=base+'reserve/'+wid+'?vehicle=car'
+    ref=client.post(reserve).json()['reference']
+    assert client.post(reserve).status_code==409
+    assert client.post(hour,json={'allocation':0}).status_code==409
+    assert client.post(site+'/price',json={'price':70}).status_code==409
+    assert client.get(path).json()['sites'][0]['windows'][0]['tickets'][0]['reference']==ref
+    assert client.delete(base+'mine/'+ref).status_code==204
+    ref=client.post(reserve).json()['reference']
+    check=site+'/checkin/'+ref
+    assert client.post(check).status_code==409
+    monkeypatch.setattr('app.operators.now',lambda:start.astimezone(now().tzinfo))
+    assert client.post(check).status_code==200
+    assert client.get(path).json()['sites'][0]['windows'][0]['tickets'][0]['arrived']
+    client.post(path+'/logout')
+    assert client.get(path).status_code==401
+    assert client.get(base+'mine').status_code==200

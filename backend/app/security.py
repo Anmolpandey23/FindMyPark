@@ -25,6 +25,10 @@ def digest(token):
 
 def current_user(request: Request, db: DB = Depends(get_db)):
     token = request.cookies.get(os.getenv('SESSION_COOKIE_NAME', 'fmp_session'))
+    return session_user(db, token)
+
+
+def session_user(db, token):
     session = db.get(Session, digest(token)) if token else None
     if not session or session.expires <= time.time():
         raise HTTPException(401, 'Authentication required')

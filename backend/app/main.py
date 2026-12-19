@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DB
-from . import nagpur_places, venues, bookings, parking_preview, adapters, live, imagery_pipeline, inventory, sources, facilities, occupancy_feed, tomtom
+from . import operators, nagpur_places, venues, bookings, parking_preview, adapters, live, imagery_pipeline, inventory, sources, facilities, occupancy_feed, tomtom
 from .db import Audit, Authorization, Base, Capacity, Consent, Feedback, Imagery, ImageryJob, ParkingTerms, ZoneProfile, CountEvidence, Arrival, CommunityOutcome, ExternalCache, Mobility, MobilityEvidence, Observation, Session, SessionLocal, User, Zone, engine, get_db, now
 from .domain import distance_m, estimate, legal, movement, parse_time
 from .schemas import Input, ArrivalInput, TermsInput, RasterSearch, PlaceSearch, ConsentInput, CountInput, Credentials, Event, FeedbackInput, ImagerySearch, Recommend, RouteInput, ZoneInput
@@ -97,6 +97,7 @@ app.include_router(sources.router)
 app.include_router(facilities.router)
 app.include_router(occupancy_feed.router)
 app.include_router(bookings.router)
+app.include_router(operators.router)
 app.include_router(parking_preview.router)
 requests = defaultdict(deque)
 raster_lock = asyncio.Lock()

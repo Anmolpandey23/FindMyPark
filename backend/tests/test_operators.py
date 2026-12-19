@@ -51,3 +51,34 @@ def test_operator(client, monkeypatch):
     client.post(path+'/logout')
     assert client.get(path).status_code==401
     assert client.get(base+'mine').status_code==200
+
+
+def test_admin_desk(client, monkeypatch):
+    from app.management import initialize
+    from app.security import hash_password
+    from test_bookings import publish
+    from sqlalchemy import select
+    base='/api/v1/admin'
+    creds=dict(email='test-admin@example.test', password='private-test-password')
+    monkeypatch.setenv('FMP_INITIAL_EMAIL',creds['email'])
+    monkeypatch.setenv('FMP_INITIAL_HASH',hash_password(creds['password']))
+    with client.factory() as db:
+        initialize(db)
+        initialize(db)
+        assert len(db.scalars(select(User)).all())==1
+    assert client.get(base+'/desk').status_code==401
+    zone,url=publish(client)
+    client.cookies.clear()
+    client.post('/api/v1/driver-session')
+    ref=client.post(url).json()['reference']
+    path=base+'/reservations/'+ref
+    assert client.post(path+'/cancel').status_code==403
+    assert client.post(base+'/session',json=creds).status_code==200
+    assert client.get(base+'/desk').json()['bookings'][0]['reference']==ref
+    assert client.post(path+'/checkin').status_code==409
+    assert client.post(path+'/cancel').status_code==200
+    assert client.post(path+'/cancel').status_code==404
+    assert client.post(url).status_code==201
+    client.delete(base+'/session')
+    assert client.get(base+'/desk').status_code==403
+    assert len(client.get('/api/v1/bookings/mine').json())==1

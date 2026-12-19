@@ -38,7 +38,9 @@ def session_user(db, token):
     return user
 
 
-def admin(user: User = Depends(current_user)):
+def admin(request: Request, db: DB = Depends(get_db)):
+    token = request.cookies.get('fmp_admin')
+    user = session_user(db, token) if token else current_user(request, db)
     if not user.admin:
         raise HTTPException(403, 'Administrator permission required')
     return user

@@ -1,0 +1,247 @@
+[
+  {
+    "reviewed_at": "2026-12-18T18:39:54.295156+00:00",
+    "review_due_at": "2026-12-25T18:39:54.295156+00:00",
+    "review_policy": "Seven-day editorial review window; not an authority-issued permission expiry.",
+    "occupancy": "Unknown",
+    "capacity": null,
+    "entrance_verified": false,
+    "parking_hours": "Not independently confirmed",
+    "legal_permission_status": "Not independently verified",
+    "recommendation_eligible": false,
+    "id": "nagpur-airport-zone-03",
+    "name": "Nagpur Airport — Zone 03 General Parking",
+    "operator": "GMR Nagpur International Airport",
+    "address": "Dr. Babasaheb Ambedkar International Airport, Sonegaon, Nagpur",
+    "access": "airport_visitors",
+    "vehicles": [
+      "car",
+      "two_wheeler"
+    ],
+    "location": null,
+    "location_note": "Use the operator’s airport directions and posted Zone 03 signs. Exact parking entrance is unconfirmed.",
+    "directions_url": "https://maps.app.goo.gl/ANnrbyojpHkdrjDm9",
+    "sources": [
+      {
+        "url": "https://www.nagpurairport.in/transport-and-parking/parking",
+        "purpose": "Operator parking service, layout, tariff and access notice"
+      }
+    ],
+    "price_kind": "paid",
+    "price_note": "General parking only; no free period. Cars ₹70 and two-wheelers ₹50 for less than 3 hours; later slabs are additional. Confirm posted rates. Pick-up/drop-off tariffs are different.",
+    "tariff_rows": [
+      {
+        "duration": "Less than 3 hours",
+        "car_inr": 70,
+        "two_wheeler_inr": 50,
+        "additional": false
+      },
+      {
+        "duration": "3 hours to less than 6 hours",
+        "car_inr": 70,
+        "two_wheeler_inr": 50,
+        "additional": true
+      },
+      {
+        "duration": "6 hours to less than 24 hours",
+        "car_inr": 170,
+        "two_wheeler_inr": 60,
+        "additional": true
+      },
+      {
+        "duration": "For every next 24 hours or part thereof",
+        "car_inr": 500,
+        "two_wheeler_inr": 140,
+        "additional": true
+      }
+    ],
+    "notice": "Temporary construction changes affect traffic and pick-up access. Follow airport signs. The airport FAQ has inconsistent tariff text; the dedicated parking rate table is the pricing source.",
+    "checks": [
+      {
+        "url": "https://www.nagpurairport.in/transport-and-parking/parking",
+        "anchors": [
+          "Zone 03",
+          "General Parking Area",
+          "Parking:"
+        ],
+        "parser": "airport_tariff"
+      }
+    ]
+  },
+  {
+    "reviewed_at": "2026-12-18T18:39:54.295156+00:00",
+    "review_due_at": "2026-12-25T18:39:54.295156+00:00",
+    "review_policy": "Seven-day editorial review window; not an authority-issued permission expiry.",
+    "occupancy": "Unknown",
+    "capacity": null,
+    "entrance_verified": false,
+    "parking_hours": "Not independently confirmed",
+    "legal_permission_status": "Not independently verified",
+    "recommendation_eligible": false,
+    "id": "vr-nagpur-parking",
+    "name": "VR Nagpur — basement parking",
+    "operator": "VR Nagpur",
+    "address": "Medical Square, Rambagh Layout, Untkhana, Nagpur, Maharashtra 440003",
+    "access": "centre_visitors",
+    "vehicles": [],
+    "location": {
+      "lat": 21.1330092,
+      "lon": 79.0967265
+    },
+    "location_note": "Centre map reference from the operator’s embedded map, not a surveyed parking entrance.",
+    "directions_url": "https://www.google.com/maps/search/?api=1&query=VR+Nagpur+Medical+Square",
+    "sources": [
+      {
+        "url": "https://vrnagpur.com/",
+        "purpose": "Parking personnel and accessible parking on B1"
+      },
+      {
+        "url": "https://vrnagpur.com/Home/Location",
+        "purpose": "Address, centre hours 11:00–22:00 and embedded centre map; parking hours not stated"
+      }
+    ],
+    "price_kind": "unknown",
+    "price_note": "No operator parking tariff found. Unknown does not mean free.",
+    "tariff_rows": [],
+    "notice": "Parking on B1 is documented; vehicle restrictions and parking hours require confirmation. Centre hours are not treated as parking hours.",
+    "checks": [
+      {
+        "url": "https://vrnagpur.com/",
+        "anchors": [
+          "Parking for the Differently Abled",
+          "Parking Level B1"
+        ]
+      },
+      {
+        "url": "https://vrnagpur.com/Home/Location",
+        "anchors": [
+          "Medical Square",
+          "11:00 AM to 10:00 PM"
+        ]
+      }
+    ]
+  },
+  {
+    "reviewed_at": "2026-12-18T18:39:54.295156+00:00",
+    "review_due_at": "2026-12-25T18:39:54.295156+00:00",
+    "review_policy": "Seven-day editorial review window; not an authority-issued permission expiry.",
+    "occupancy": "Unknown",
+    "capacity": null,
+    "entrance_verified": false,
+    "parking_hours": "Not independently confirmed",
+    "legal_permission_status": "Not independently verified",
+    "recommendation_eligible": false,
+    "id": "le-meridien-nagpur-parking",
+    "name": "Le Méridien Nagpur — guest parking",
+    "operator": "Marriott / Le Méridien Nagpur",
+    "address": "Wardha Road, Opp. MIHAN Flyover, Nagpur, Maharashtra 441108",
+    "access": "hotel_guests_only",
+    "vehicles": [
+      "car"
+    ],
+    "location": null,
+    "location_note": "Property address from Marriott; exact parking entrance is unconfirmed.",
+    "directions_url": "https://www.google.com/maps/search/?api=1&query=Le+Meridien+Nagpur+Wardha+Road",
+    "sources": [
+      {
+        "url": "https://www.marriott.com/en-us/hotels/nagmd-le-meridien-nagpur/overview/",
+        "purpose": "Hotel address, complimentary on-site parking and guest restriction"
+      }
+    ],
+    "price_kind": "free_for_guests",
+    "price_note": "Complimentary self-parking for hotel guests. This is not free public parking.",
+    "tariff_rows": [],
+    "notice": "Hotel guest access only. Confirm access with the hotel; no public commuter parking permission established.",
+    "checks": [
+      {
+        "url": "https://www.marriott.com/en-us/hotels/nagmd-le-meridien-nagpur/overview/",
+        "anchors": [
+          "Self parking is complimentary for guests",
+          "Wardha Road"
+        ]
+      }
+    ]
+  },
+  {
+    "reviewed_at": "2026-12-18T18:39:54.295156+00:00",
+    "review_due_at": "2026-12-25T18:39:54.295156+00:00",
+    "review_policy": "Seven-day editorial review window; not an authority-issued permission expiry.",
+    "occupancy": "Unknown",
+    "capacity": null,
+    "entrance_verified": false,
+    "parking_hours": "Not independently confirmed",
+    "legal_permission_status": "Not independently verified",
+    "recommendation_eligible": false,
+    "id": "ginger-nagpur-airport-parking",
+    "name": "Ginger Nagpur, Airport Road — guest car parking",
+    "operator": "Ginger / IHCL",
+    "address": "Near Jaiprakash Metro Station, Jaiprakash Nagar, Orange City Mall, Plot No. 1B, Nagpur, Maharashtra 440025",
+    "access": "hotel_guests_only",
+    "vehicles": [
+      "car"
+    ],
+    "location": null,
+    "location_note": "Operator’s property address; exact parking entrance is unconfirmed.",
+    "directions_url": "https://www.google.com/maps/search/?api=1&query=Ginger+Nagpur,+Airport+Road+—+guest+car+parking",
+    "sources": [
+      {
+        "url": "https://www.gingerhotels.com/hotels/ginger-nagpur",
+        "purpose": "Car parking amenity and property address"
+      }
+    ],
+    "price_kind": "unknown",
+    "price_note": "No parking tariff on the operator page. Confirm guest conditions and price with the hotel.",
+    "tariff_rows": [],
+    "notice": "Guest amenity only; not verified as public commuter parking. A 24-hour reception does not establish parking hours.",
+    "checks": [
+      {
+        "url": "https://www.gingerhotels.com/hotels/ginger-nagpur",
+        "anchors": [
+          "Car parking",
+          "Nagpur"
+        ]
+      }
+    ]
+  },
+  {
+    "reviewed_at": "2026-12-18T18:39:54.295156+00:00",
+    "review_due_at": "2026-12-25T18:39:54.295156+00:00",
+    "review_policy": "Seven-day editorial review window; not an authority-issued permission expiry.",
+    "occupancy": "Unknown",
+    "capacity": null,
+    "entrance_verified": false,
+    "parking_hours": "Not independently confirmed",
+    "legal_permission_status": "Not independently verified",
+    "recommendation_eligible": false,
+    "id": "ginger-nagpur-city-centre-parking",
+    "name": "Ginger Nagpur, City Centre — guest car parking",
+    "operator": "Ginger / IHCL",
+    "address": "Plot No. 3&4, Canal Road, City Centre, Nagpur, Maharashtra 440010",
+    "access": "hotel_guests_only",
+    "vehicles": [
+      "car"
+    ],
+    "location": null,
+    "location_note": "Operator’s property address; exact parking entrance is unconfirmed.",
+    "directions_url": "https://www.google.com/maps/search/?api=1&query=Ginger+Nagpur,+City+Centre+—+guest+car+parking",
+    "sources": [
+      {
+        "url": "https://www.gingerhotels.com/hotels/ginger-nagpur-city-centre",
+        "purpose": "Car parking amenity and property address"
+      }
+    ],
+    "price_kind": "unknown",
+    "price_note": "No parking tariff on the operator page. Confirm guest conditions and price with the hotel.",
+    "tariff_rows": [],
+    "notice": "Guest amenity only; not verified as public commuter parking. A 24-hour reception does not establish parking hours.",
+    "checks": [
+      {
+        "url": "https://www.gingerhotels.com/hotels/ginger-nagpur-city-centre",
+        "anchors": [
+          "Car parking",
+          "Nagpur"
+        ]
+      }
+    ]
+  }
+]

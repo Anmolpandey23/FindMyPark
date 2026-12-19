@@ -1,0 +1,30 @@
+'use client';
+import {useEffect,useRef} from 'react';
+import type {Map as LMap,LayerGroup,GeoJSON as GeoJSONLayer} from 'leaflet';
+import {BayOverlay,supportsBays} from './BayOverlay';
+import {clusterPoints} from '../lib/clustering';
+import {displayStatus,slotSummary,activityHint} from '../lib/availability';
+import type {Zone,RouteGeometry} from '../app/types';
+export default function ParkingMap({radius,zones,center,mode,selected,onSelect,routeGeometry,currentLocation,clock}:{radius:number;zones:Zone[];center:[number,number];mode:string;selected:string|null;onSelect:(z:Zone)=>void;routeGeometry:RouteGeometry|null;currentLocation?:[number,number]|null;clock?:number}) {
+ const node=useRef<HTMLDivElement>(null), map=useRef<LMap|null>(null), layer=useRef<LayerGroup|null>(null),routes=useRef<GeoJSONLayer|null>(null);
+ useEffect(()=>{let canceled=false;void import('leaflet').then(L=>{if(canceled||!node.current)return;const m=L.map(node.current,{zoomControl:false}).setView(center,mode==='demo'?15:14);map.current=m;layer.current=L.layerGroup().addTo(m);L.control.zoom({position:'bottomright'}).addTo(m);});return()=>{canceled=true;map.current?.remove();map.current=null;}; // Initial state only; updates are handled below.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
+ useEffect(()=>{let canceled=false;void import('leaflet').then(L=>{if(canceled||!map.current)return;if(mode==='demo')map.current.setView(center,15);else map.current.fitBounds(radius===30000?[[21,78.9],[21.3,79.3]]:L.latLng(center).toBounds(radius*2),{padding:[24,48],maxZoom:16});const tiles=mode==='live'?L.tileLayer(process.env.NEXT_PUBLIC_TILE_URL||'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxNativeZoom:19,maxZoom:22}).addTo(map.current):null;return tiles;}).then(tiles=>{if(canceled&&tiles)tiles.remove();});return()=>{canceled=true;map.current?.eachLayer(l=>{if('getTileUrl' in l)l.remove();});};},[center,mode,radius]);
+ useEffect(()=>{let canceled=false;let draw:(()=>void)|undefined;let active:LMap|null=null;void import('leaflet').then(L=>{if(canceled||!map.current||!layer.current)return;active=map.current;const m=active;
+ draw=()=>{if(!layer.current)return;layer.current.clearLayers();
+ L.circleMarker(center,{radius:6,color:'#fff',weight:2,fillColor:'#7650a6',fillOpacity:1}).bindTooltip('Destination / search location').addTo(layer.current);
+ if(currentLocation)L.circleMarker(currentLocation,{radius:7,color:'#fff',weight:3,fillColor:'#2268b0',fillOpacity:1}).bindTooltip('Recent device location').addTo(layer.current);
+ for(const group of clusterPoints(zones,(lat,lon)=>m.project([lat,lon],m.getZoom()),selected,m.getZoom(),z=>displayStatus(z,clock).estimated)){
+ if(group.length>1){const symbol=document.createElement('span');symbol.className='parking-cluster';symbol.textContent=`P · ${group.length} areas`;const marker=L.marker([group.reduce((s,z)=>s+z.lat,0)/group.length,group.reduce((s,z)=>s+z.lon,0)/group.length],{icon:L.divIcon({className:'parking-map-icon',html:symbol,iconSize:[86,36],iconAnchor:[43,18]}),title:`${group.length} parking records. Zoom to inspect.`}).addTo(layer.current);marker.on('click',()=>m.fitBounds(L.latLngBounds(group.map(z=>[z.lat,z.lon] as [number,number])),{padding:[70,70],maxZoom:18}));continue;}
+ const z=group[0];const measured=displayStatus(z,clock);const hint=activityHint(z,clock);const state=mode==='demo'?z.occupancy.state:measured.label;const status=mode==='demo'?(state==='Likely available'?'available':state==='Limited availability'?'limited':state==='Likely full'?'full':'unknown'):measured.state;const color={available:'#11725b',limited:'#a66309',full:'#bd3434',unavailable:'#bd3434',unknown:'#647d91'}[status];
+ if(z.geometry)L.geoJSON(z.geometry,{style:{color,weight:2,fillOpacity:.12}}).addTo(layer.current);
+ const symbol=document.createElement('span');symbol.className=`parking-map-symbol ${status}${z.id===selected?' selected':''}${z.legal_status==='approved'?'':' unverified'}${['prohibited','suspended'].includes(z.legal_status)?' prohibited':''}`;symbol.textContent=['prohibited','suspended'].includes(z.legal_status)?'×':'P';if(mode==='live'&&!measured.estimated&&measured.remaining!==null){const count=document.createElement('small');count.className='marker-count';count.textContent=String(measured.remaining);symbol.append(count);}
+ if(hint){const badge=document.createElement('small');badge.className='marker-count driver-hint';badge.textContent=hint.badge;symbol.append(badge);}
+ const marker=L.marker([z.lat,z.lon],{icon:L.divIcon({className:'parking-map-icon',html:symbol,iconSize:[36,36],iconAnchor:[18,18],tooltipAnchor:[0,-20]}),title:`${z.name}: ${state}; ${hint?.label??slotSummary(z,clock)}; ${z.legal_status}`,keyboard:true,zIndexOffset:z.id===selected?1000:0}).addTo(layer.current);
+ marker.getElement()?.setAttribute('aria-label',`${z.name}: ${state}; ${hint?.label??slotSummary(z,clock)}; ${z.legal_status}`);const tooltip=document.createElement('span');tooltip.textContent=`${z.name} · ${state} · ${hint?.label??slotSummary(z,clock)} · ${z.legal_status}`;marker.bindTooltip(tooltip);marker.on('click',()=>onSelect(z));
+ }};draw();m.on('zoomend',draw);});return()=>{canceled=true;if(active&&draw)active.off('zoomend',draw);};},[zones,selected,onSelect,center,currentLocation,clock,mode]);
+ useEffect(()=>{let canceled=false;void import('leaflet').then(L=>{if(canceled||!map.current)return;routes.current?.remove();routes.current=null;if(routeGeometry){const line=L.geoJSON(routeGeometry,{style:{color:'#d45a18',weight:6,opacity:.9}}).addTo(map.current);routes.current=line;map.current.fitBounds(line.getBounds(),{padding:[35,35],maxZoom:16});}});return()=>{canceled=true;};},[routeGeometry]);
+ const show=mode==='live'&&selected&&supportsBays(zones.find(z=>z.id===selected));
+ return <><div ref={node} className={`map-canvas ${mode==='demo'?'fictional-grid':''}`} aria-label={mode==='demo'?'SIMULATED fictional parking geography':'Real parking discovery map'}/>{show&&selected&&<BayOverlay key={selected} id={selected} map={map}/>}</>;
+}

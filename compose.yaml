@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: findmypark
+      POSTGRES_USER: findmypark
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U findmypark"]
+      interval: 5s
+      retries: 20
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://findmypark:${POSTGRES_PASSWORD}@db:5432/findmypark
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://findmypark:${POSTGRES_PASSWORD}@db:5432/findmypark
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      OSRM_DRIVING_URL: ${OSRM_DRIVING_URL:-}
+      OSRM_WALKING_URL: ${OSRM_WALKING_URL:-}
+      GEOCODER_URL: ${GEOCODER_URL:-https://photon.komoot.io/api/}
+      OSM_MAP_URL: ${OSM_MAP_URL:-https://www.openstreetmap.org/api/0.6/map}
+      PROVIDER_USER_AGENT: ${PROVIDER_USER_AGENT:-FindMyPark-local/0.2 (http://localhost:3000)}
+      OCCUPANCY_FEED_TOKEN: ${OCCUPANCY_FEED_TOKEN:-}
+      OCCUPANCY_FEED_ZONE_IDS: ${OCCUPANCY_FEED_ZONE_IDS:-}
+      OCCUPANCY_FEED_SOURCE: ${OCCUPANCY_FEED_SOURCE:-}
+      OCCUPANCY_FEED_LICENSE: ${OCCUPANCY_FEED_LICENSE:-}
+      STAC_URL: ${STAC_URL:-https://stac.dataspace.copernicus.eu/v1}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+volumes:
+  pgdata:

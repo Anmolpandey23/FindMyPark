@@ -91,6 +91,12 @@ def commit(db,user,action,resource):
 
 @router.post('/windows/{zone_id}',status_code=201)
 def publish(zone_id:str,body:Offer,user=Depends(admin),db=Depends(get_db)):
+    w = stage_window(db, zone_id, body)
+    commit(db,user,"publish_hour",w.id)
+    return {"id":w.id}
+
+
+def stage_window(db, zone_id, body):
     if not body.start.tzinfo or body.start.astimezone(IST).time()!=datetime.min.time().replace(hour=body.start.astimezone(IST).hour) or not now()<body.start<now()+timedelta(days=30):
         raise HTTPException(422,'Choose a future whole hour in India within 30 days')
     w=Window(id=uid(),zone_id=zone_id,start=body.start.astimezone(timezone.utc).isoformat(),
@@ -99,8 +105,7 @@ def publish(zone_id:str,body:Offer,user=Depends(admin),db=Depends(get_db)):
     if not w.charge:
         raise HTTPException(409,'Verify public access, capacity, pricing and permission for the full hour')
     db.add(w)
-    commit(db,user,'publish_hour',w.id)
-    return {'id':w.id}
+    return w
 
 
 @router.get('/windows/{zone_id}')

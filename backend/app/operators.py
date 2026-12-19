@@ -107,25 +107,29 @@ def review(ident: str, body: Review, user=Depends(account), db=Depends(get_db)):
         site.status = 'declined'
         site.details = {**site.details, 'reason': body.source}
     else:
-        at = now()
-        if not body.until or not body.until.tzinfo or body.until <= at or len(body.source.strip()) < 5:
-            raise HTTPException(422, 'Provide verification evidence and a future expiry')
-        a = Application(**site.details)
-        hours = dict(kind='always_open') if not a.hours else dict(
-            kind='scheduled', weekly={str(i): [a.hours] for i in range(7)})
-        dates = dict(verified_at=at, valid_until=body.until, source=body.source)
-        record = InventoryRecord(
-            zone=dict(name=a.name, lat=a.lat, lon=a.lon, vehicles=[a.vehicle], legal_status='approved',
-                      capacity=a.capacity, capacity_source=body.source, **dates),
-            evidence_reference=body.source, access='public', hours=hours,
-            terms=dict(access='public', restrictions='', **dates, **tariff(a.price),
-                       operating_hours=f'{a.hours.start}–{a.hours.end} IST daily' if a.hours else '24 hours'))
-        if duplicates(db, record):
-            raise HTTPException(409, 'Already listed. Check the existing inventory.')
-        site.zone = save_record(db, record, user)['id']
-        site.status = 'approved'
+        approve_site(db, user, site, body)
     commit(db, user, site.status, ident)
     return {'zone': site.zone}
+
+
+def approve_site(db, user, site, body):
+    at = now()
+    if not body.until or not body.until.tzinfo or body.until <= at or len(body.source.strip()) < 5:
+        raise HTTPException(422, 'Provide verification evidence and a future expiry')
+    a = Application(**site.details)
+    hours = dict(kind='always_open') if not a.hours else dict(
+        kind='scheduled', weekly={str(i): [a.hours] for i in range(7)})
+    dates = dict(verified_at=at, valid_until=body.until, source=body.source)
+    record = InventoryRecord(
+        zone=dict(name=a.name, lat=a.lat, lon=a.lon, vehicles=[a.vehicle], legal_status='approved',
+                  capacity=a.capacity, capacity_source=body.source, **dates),
+        evidence_reference=body.source, access='public', hours=hours,
+        terms=dict(access='public', restrictions='', **dates, **tariff(a.price),
+                   operating_hours=f'{a.hours.start}–{a.hours.end} IST daily' if a.hours else '24 hours'))
+    if duplicates(db, record):
+        raise HTTPException(409, 'Already listed. Check the existing inventory.')
+    site.zone = save_record(db, record, user)['id']
+    site.status = 'approved'
 
 
 def tariff(price):

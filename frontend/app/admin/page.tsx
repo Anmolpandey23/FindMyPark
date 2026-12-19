@@ -1,23 +1,387 @@
-'use client';
-import {Review} from '../../components/Learning';
-import Link from 'next/link';
-import OpeningHoursEditor from '../../components/OpeningHoursEditor';
-import SourceLeads from '../../components/SourceLeads';
-import CountObservationEditor from '../../components/CountObservationEditor';
-import {useCallback,useEffect,useState} from 'react';
-type Hours={kind:'always_open'|'scheduled'|'unknown';timezone:'Asia/Kolkata';weekly:Record<string,{start:string;end:string}[]>;exceptions:Record<string,{start:string;end:string}[]>};
-type RecordInput={id?:string;revision?:number;deleted?:boolean;zone:{name:string;lat:number;lon:number;mode:'live';vehicles:string[];legal_status:string;source:string;verified_at:string;valid_until:string;capacity:number|null;capacity_source:string|null};evidence_reference:string;evidence_notes:string;external_id:string|null;access:string;hours:Hours;terms:null|{access:string;price_kind:string;amount:number|null;unit:string|null;currency:'INR';operating_hours:string;restrictions:string;source:string;verified_at:string;valid_until:string}};
-async function api(path:string,body?:unknown,method?:string){const r=await fetch('/api/v1'+path,{method:method||(body?'POST':'GET'),headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||'Request failed');return b;}
-function blank():RecordInput{return {zone:{name:'',lat:21.1458,lon:79.0882,mode:'live',vehicles:['car'],legal_status:'unverified',source:'',verified_at:new Date().toISOString(),valid_until:'' ,capacity:null,capacity_source:null},evidence_reference:'',evidence_notes:'',external_id:null,access:'unknown',hours:{kind:'unknown',timezone:'Asia/Kolkata',weekly:{},exceptions:{}},terms:null};}
-export default function AdminInventory(){
- const [items,setItems]=useState<RecordInput[]>([]),[record,setRecord]=useState<RecordInput>(blank),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[history,setHistory]=useState<unknown>(null),[format,setFormat]=useState('csv'),[content,setContent]=useState(''),[importResult,setImportResult]=useState<unknown>(null),[previewed,setPreviewed]=useState(false),[weekly,setWeekly]=useState('{}'),[exceptions,setExceptions]=useState('{}'),[price,setPrice]=useState('unknown'),[amount,setAmount]=useState(''),[unit,setUnit]=useState('hour'),[tariffSource,setTariffSource]=useState(''),[tariffVerified,setTariffVerified]=useState(''),[tariffExpiry,setTariffExpiry]=useState(''),[restrictions,setRestrictions]=useState('');
- const load=useCallback(async()=>{try{const b=await api('/admin/inventory');setItems(b.items);setStatus(`${b.total} live inventory records. Administrator access verified.`);}catch(e){setStatus((e as Error).message);}},[]);
- useEffect(()=>{void load();},[load]);
- function select(r:RecordInput){setRecord(r);setWeekly(JSON.stringify(r.hours.weekly,null,2));setExceptions(JSON.stringify(r.hours.exceptions,null,2));setPrice(r.terms?.price_kind||'unknown');setAmount(r.terms?.amount?.toString()||'');setUnit(r.terms?.unit||'hour');setTariffSource(r.terms?.source||'');setTariffVerified(r.terms?.verified_at||'');setTariffExpiry(r.terms?.valid_until||'');setRestrictions(r.terms?.restrictions||'');setHistory(null);}
- function zone(key:string,value:unknown){setRecord(r=>({...r,zone:{...r.zone,[key]:value}}));}
- async function save(){setBusy(true);try{const hours={...record.hours,weekly:record.hours.kind==='scheduled'?JSON.parse(weekly):{},exceptions:record.hours.kind==='scheduled'?JSON.parse(exceptions):{}};
- const body={zone:record.zone,evidence_reference:record.evidence_reference,evidence_notes:record.evidence_notes,external_id:record.external_id,access:record.access,hours,terms:tariffSource?{access:record.access,price_kind:price,amount:price==='paid'?Number(amount):null,unit:price==='paid'?unit:null,currency:'INR',operating_hours:hours.kind,restrictions,source:tariffSource,verified_at:tariffVerified,valid_until:tariffExpiry}:null,...(record.id?{revision:record.revision}:{})};
- const saved=await api('/admin/inventory'+(record.id?'/'+record.id:''),body,record.id?'PUT':'POST');select(saved);await load();setStatus('Saved with change history. Approval is an administrator attestation to the cited evidence; no occupancy was invented.');}catch(e){setStatus((e as Error).message);}finally{setBusy(false);}}
- async function importData(commit:boolean){setBusy(true);try{const result=await api('/admin/inventory/import',{format,content,commit});setImportResult(result);setPreviewed(!commit&&result.errors.length===0);if(result.committed){setPreviewed(false);await load();}}catch(e){setImportResult({error:(e as Error).message});setPreviewed(false);}finally{setBusy(false);}}
- return <main className="inventory-workspace"><header><Link href="/map">← Driver map</Link><Link href="/imagery">Satellite workspace</Link></header><h1>Parking inventory & verification</h1><Review draft={lead=>{const r=blank();select({...r,zone:{...r.zone,name:lead.name,lat:lead.lat,lon:lead.lon,vehicles:[]}});setStatus('Unverified draft. Confirm coordinates and vehicle types before saving.');}}/><p>Only cite genuine authority/operator/owner evidence. Community map tags are not authorization. Unknown hours/access stay excluded from verified recommendations.</p><p role="status" className="notice">{status}</p><div className="inventory-columns"><section><h2>Live records ({items.length})</h2><button onClick={()=>select(blank())}>Create new record</button><div className="inventory-list">{items.map(r=><button key={r.id} onClick={()=>select(r)} aria-pressed={record.id===r.id}><strong>{r.zone.name}</strong><small>{r.deleted?'ARCHIVED':r.zone.legal_status} · {r.access} · revision {r.revision}</small></button>)}{!items.length&&<p>No authoritative inventory has been added. This does not mean that Nagpur has no parking.</p>}</div></section><section><h2>{record.id?'Edit / restore record':'Create record'}</h2><form onSubmit={e=>{e.preventDefault();void save();}}><label>Official parking name<input required value={record.zone.name} onChange={e=>zone('name',e.target.value)}/></label><div className="form-grid"><label>Latitude<input type="number" step="any" required min={-90} max={90} value={record.zone.lat} onChange={e=>zone('lat',Number(e.target.value))}/></label><label>Longitude<input type="number" step="any" required min={-180} max={180} value={record.zone.lon} onChange={e=>zone('lon',Number(e.target.value))}/></label></div><fieldset><legend>Verified vehicle compatibility</legend>{['car','two_wheeler'].map(v=><label key={v}><input type="checkbox" checked={record.zone.vehicles.includes(v)} onChange={e=>zone('vehicles',e.target.checked?[...record.zone.vehicles,v]:record.zone.vehicles.filter(x=>x!==v))}/>{v.replace('_',' ')}</label>)}</fieldset><label>Verification status<select value={record.zone.legal_status} onChange={e=>zone('legal_status',e.target.value)}>{['unverified','approved','prohibited','suspended'].map(v=><option key={v}>{v}</option>)}</select></label><label>Authority / owner and document source<input required value={record.zone.source} onChange={e=>zone('source',e.target.value)}/></label><label>Permission evidence reference (URL or document ID)<input required minLength={5} value={record.evidence_reference} onChange={e=>setRecord(r=>({...r,evidence_reference:e.target.value}))}/></label><label>Review notes<textarea value={record.evidence_notes} onChange={e=>setRecord(r=>({...r,evidence_notes:e.target.value}))}/></label><label>External source ID<input value={record.external_id||''} onChange={e=>setRecord(r=>({...r,external_id:e.target.value||null}))}/></label><label>Verified at (ISO date with timezone)<input required value={record.zone.verified_at} onChange={e=>zone('verified_at',e.target.value)}/></label><label>Authorization expires (ISO date with timezone)<input required placeholder="YYYY-MM-DDTHH:mm:ss+05:30" value={record.zone.valid_until} onChange={e=>zone('valid_until',e.target.value)}/></label><label>Access category<select value={record.access} onChange={e=>setRecord(r=>({...r,access:e.target.value}))}>{['unknown','public','customer_only','private','reserved','restricted','prohibited'].map(v=><option key={v}>{v}</option>)}</select></label><label>Opening hours (Asia/Kolkata)<select value={record.hours.kind} onChange={e=>setRecord(r=>({...r,hours:{...r.hours,kind:e.target.value as Hours['kind']}}))}><option value="unknown">Unknown</option><option value="always_open">24 hours, every day — verified</option><option value="scheduled">Weekly schedule and date exceptions</option></select></label>{record.hours.kind==='scheduled'&&<OpeningHoursEditor value={record.hours} onChange={hours=>{setRecord(r=>({...r,hours}));setWeekly(JSON.stringify(hours.weekly));setExceptions(JSON.stringify(hours.exceptions));}}/>}<label>Verified capacity (blank = unknown)<input type="number" min={1} value={record.zone.capacity??''} onChange={e=>zone('capacity',e.target.value?Number(e.target.value):null)}/></label><label>Capacity evidence<input value={record.zone.capacity_source||''} onChange={e=>zone('capacity_source',e.target.value||null)}/></label><fieldset><legend>Independent price evidence (optional)</legend><label>Price state<select value={price} onChange={e=>setPrice(e.target.value)}>{['unknown','free','paid'].map(v=><option key={v}>{v}</option>)}</select></label>{price==='paid'&&<div className="form-grid"><label>INR amount<input type="number" min={0.01} step="any" value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>Tariff unit<select value={unit} onChange={e=>setUnit(e.target.value)}>{['hour','day','entry'].map(v=><option key={v}>{v}</option>)}</select></label></div>}<label>Tariff source (blank keeps price unknown)<input value={tariffSource} onChange={e=>setTariffSource(e.target.value)}/></label><label>Tariff verified at<input value={tariffVerified} onChange={e=>setTariffVerified(e.target.value)} placeholder="ISO timezone-aware timestamp"/></label><label>Tariff valid until<input value={tariffExpiry} onChange={e=>setTariffExpiry(e.target.value)}/></label><label>Restrictions<textarea value={restrictions} onChange={e=>setRestrictions(e.target.value)}/></label></fieldset><button className="primary" disabled={busy}>Save evidence-backed record</button></form>{record.id&&<div className="route-actions"><button onClick={async()=>{try{setHistory(await api('/admin/inventory/'+record.id+'/history'));}catch(e){setStatus((e as Error).message);}}}>View change history</button><button disabled={busy||record.deleted} onClick={async()=>{setBusy(true);try{await api(`/admin/inventory/${record.id}?revision=${record.revision}`,undefined,'DELETE');select(blank());await load();setStatus('Record archived. It is excluded from recommendations; history is retained.');}catch(e){setStatus((e as Error).message);}finally{setBusy(false);}}}>Archive record</button></div>}{record.id&&<CountObservationEditor key={record.id} zoneId={record.id} capacity={record.zone.capacity}/>}{history!==null&&<pre>{JSON.stringify(history,null,2)}</pre>}</section></div><SourceLeads admin/><section className="import-panel"><h2>Import official records</h2><p>CSV or GeoJSON Point FeatureCollection. Preview validates every row. Any invalid or duplicate row prevents the entire import. No automatic OSM approval.</p><button onClick={async()=>{try{setImportResult(await api('/admin/inventory/template'));}catch(e){setStatus((e as Error).message);}}}>Show CSV header & format</button><label>Import format<select value={format} onChange={e=>{setFormat(e.target.value);setPreviewed(false);}}><option value="csv">CSV</option><option value="geojson">GeoJSON</option></select></label><label>Import file<input type="file" accept=".csv,.json,.geojson" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>60000){setStatus('Import file must be at most 60 KB.');return;}setContent(await f.text());setPreviewed(false);}}/></label><label>Import content<textarea value={content} onChange={e=>{setContent(e.target.value);setPreviewed(false);}} rows={8}/></label><div className="route-actions"><button disabled={busy||!content} onClick={()=>void importData(false)}>Validate & preview</button><button className="primary" disabled={busy||!previewed} onClick={()=>void importData(true)}>Commit validated import</button></div>{importResult!==null&&<pre aria-label="Import validation results">{JSON.stringify(importResult,null,2)}</pre>}</section></main>;
+"use client";
+import Link from "next/link";
+import { useState, useEffect, FormEvent } from "react";
+import Inventory from "./Inventory";
+import "../operator/operator.css";
+type Site = {
+  id: string;
+  email: string;
+  zone: string | null;
+  status: string;
+  details: {
+    name: string;
+    vehicle: string;
+    capacity: number;
+    lat: number;
+    lon: number;
+    price: number;
+    hours: { start: string; end: string } | null;
+    evidence: string;
+    reason?: string;
+  };
+};
+type Ticket = {
+  reference: string;
+  name: string;
+  zone: string;
+  vehicle: string;
+  start: string;
+  charge: string;
+  status: string;
+  arrival: string | null;
+  valid: boolean;
+};
+type Desk = { email: string; sites: Site[]; bookings: Ticket[] };
+async function api(path: string, body?: unknown) {
+  const r = await fetch("/api/v1/admin/" + path, {
+    method: body === null ? "DELETE" : body ? "POST" : "GET",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (path === "desk" && [401, 403].includes(r.status)) return null;
+  const b = await r.json();
+  if (!r.ok) throw Error(b.error?.message || "Could not complete request");
+  return b;
+}
+export default function Admin() {
+  const [desk, setDesk] = useState<Desk | null>(null),
+    [tab, setTab] = useState("Applications"),
+    [msg, setMsg] = useState(""),
+    [busy, setBusy] = useState(true),
+    [search, setSearch] = useState(""),
+    [filter, setFilter] = useState("all");
+  useEffect(() => {
+    api("desk")
+      .then(setDesk)
+      .catch(() => setMsg("Could not reach the API. Please retry."))
+      .finally(() => setBusy(false));
+  }, []);
+  async function act(path: string, body?: unknown) {
+    setBusy(true);
+    setMsg("");
+    try {
+      if (path) await api(path, body);
+      if ((path === "session" && body === null) || path === "password") {
+        setDesk(null);
+        setSearch("");
+        setTab("Applications");
+        setMsg(
+          path === "password"
+            ? "Password changed. Sign in again."
+            : "Signed out.",
+        );
+        return;
+      }
+      const data = await api("desk");
+      setDesk(data);
+      setMsg(data ? "Updated just now" : "Please sign in again.");
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function form(fn: (v: Record<string, string>) => void) {
+    return (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      fn(
+        Object.fromEntries(new FormData(e.currentTarget)) as Record<
+          string,
+          string
+        >,
+      );
+    };
+  }
+  const tickets =
+    desk?.bookings.filter(
+      (t) =>
+        (filter === "all" || t.status === filter) &&
+        [t.name, t.reference, desk.sites.find((s) => s.zone === t.zone)?.email]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+    ) || [];
+  return (
+    <div className="op">
+      <header>
+        <Link href="/">FindMyPark</Link>
+        <Link href="/map">Driver map ↗</Link>
+        {desk && (
+          <button disabled={busy} onClick={() => act("session", null)}>
+            Sign out
+          </button>
+        )}
+      </header>
+      <div className="opHero">
+        <span>ADMINISTRATION　 /　 NAGPUR</span>
+        <h1>Parking operations</h1>
+        <p>
+          {desk
+            ? desk.email
+            : "Review parking operators and manage reservations across all sites."}
+        </p>
+      </div>
+      {busy && <p role="status">Connecting…</p>}
+      {msg && <div role="status">{msg}</div>}
+      <fieldset disabled={busy}>
+        {!desk ? (
+          <section className="opAuth">
+            <h2>Administrator sign in</h2>
+            <form onSubmit={form((v) => act("session", v))}>
+              <label>
+                Email
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  autoComplete="username"
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  required
+                  name="password"
+                  autoComplete="current-password"
+                />
+              </label>
+              <button className="primary">Open dashboard</button>
+            </form>
+          </section>
+        ) : (
+          <>
+            <div className="opRow">
+              {["Applications", "Bookings", "Inventory", "Security"].map(
+                (t) => (
+                  <button
+                    key={t}
+                    aria-pressed={tab === t}
+                    onClick={() => setTab(t)}
+                  >
+                    {t}
+                  </button>
+                ),
+              )}
+              <button onClick={() => act("")}>Refresh ↻</button>
+            </div>
+            {tab === "Applications" && (
+              <section>
+                <h2>Owners &amp; parking areas</h2>
+                <p>
+                  {desk.sites.filter((s) => s.status === "pending").length}{" "}
+                  pending · {desk.sites.length} total applications
+                </p>
+                {!desk.sites.length && (
+                  <p>
+                    Share the{" "}
+                    <Link href="/operator">operator registration page</Link>{" "}
+                    with parking owners to receive applications.
+                  </p>
+                )}
+                {[...desk.sites]
+                  .sort(
+                    (a, b) =>
+                      Number(b.status === "pending") -
+                      Number(a.status === "pending"),
+                  )
+                  .map(({ id, email, details: d, status }) => (
+                    <article key={id}>
+                      <strong className="eyebrow">
+                        {status.toUpperCase()}
+                      </strong>
+                      <h3>{d.name}</h3>
+                      <p>
+                        {email} · {d.vehicle.replace("_", " ")} · {d.capacity}{" "}
+                        spaces · ₹{d.price}/hour
+                      </p>
+                      <p>
+                        {d.hours
+                          ? d.hours.start + " – " + d.hours.end + " IST daily"
+                          : "24 hours"}{" "}
+                        ·{" "}
+                        <a
+                          href={
+                            "https://www.google.com/maps/search/?api=1&query=" +
+                            d.lat +
+                            "," +
+                            d.lon
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Check entrance ↗
+                        </a>
+                      </p>
+                      <p>Submitted evidence — {d.evidence}</p>
+                      {d.reason && <p>{d.reason}</p>}
+                      {status === "pending" && (
+                        <form
+                          onSubmit={form((v) => {
+                            if (v.decision === "approve" && !v.expiry) {
+                              setMsg("Enter the approval expiry date.");
+                              return;
+                            }
+                            if (
+                              confirm(
+                                v.decision === "approve"
+                                  ? "Approve this owner for " +
+                                      d.name +
+                                      " and publish the site?"
+                                  : "Decline this application?",
+                              )
+                            )
+                              void act("sites/" + id + "/review", {
+                                approve: v.decision === "approve",
+                                source: v.source,
+                                until: v.expiry
+                                  ? v.expiry + "T00:00:00+05:30"
+                                  : null,
+                              });
+                          })}
+                        >
+                          <label>
+                            Decision
+                            <select required name="decision" defaultValue="">
+                              <option value="">Choose after review</option>
+                              <option value="approve">
+                                I verified ownership, authorization, public
+                                access, price, hours and capacity
+                              </option>
+                              <option value="decline">
+                                Decline application
+                              </option>
+                            </select>
+                          </label>
+                          <label>
+                            Public source reference for approval or reason for
+                            declining
+                            <input
+                              required
+                              name="source"
+                              minLength={5}
+                              maxLength={500}
+                            />
+                          </label>
+                          <label>
+                            Approval expires at midnight IST
+                            <input type="date" name="expiry" />
+                          </label>
+                          <button className="primary">Submit decision</button>
+                        </form>
+                      )}
+                    </article>
+                  ))}
+              </section>
+            )}
+            {tab === "Bookings" && (
+              <section>
+                <h2>All bookings</h2>
+                <div className="form-grid">
+                  <label>
+                    Search
+                    <input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Reference, area or operator"
+                    />
+                  </label>
+                  <label>
+                    Booking status
+                    <select
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      {["all", "upcoming", "active", "finished"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p>
+                  {tickets.length} matching reservations · Times shown in IST
+                </p>
+                {tickets.map((t) => (
+                  <article key={t.reference}>
+                    <strong>
+                      {t.name} · {t.status}
+                    </strong>
+                    <p>
+                      {new Date(t.start).toLocaleString("en-IN", {
+                        timeZone: "Asia/Kolkata",
+                      })}{" "}
+                      · 1 hour · {t.vehicle.replace("_", " ")} · {t.charge}
+                    </p>
+                    <p>{t.reference}</p>
+                    {!t.valid && (
+                      <p>Eligibility changed. Check the inventory.</p>
+                    )}
+                    {t.arrival ? (
+                      <strong>Checked in</strong>
+                    ) : (
+                      t.status !== "finished" && (
+                        <button
+                          onClick={() => {
+                            const a =
+                              t.status === "active" ? "checkin" : "cancel";
+                            if (
+                              confirm(
+                                a === "cancel"
+                                  ? "Cancel this reservation and release the space?"
+                                  : "Does the driver’s reference match?",
+                              )
+                            )
+                              void act(
+                                "reservations/" + t.reference + "/" + a,
+                                {},
+                              );
+                          }}
+                        >
+                          {t.status === "active"
+                            ? "Check in"
+                            : "Cancel booking"}
+                        </button>
+                      )
+                    )}
+                  </article>
+                ))}
+              </section>
+            )}
+            {tab === "Security" && (
+              <section>
+                <h2>Change password</h2>
+                <form onSubmit={form((v) => act("password", v))}>
+                  <label>
+                    Current password
+                    <input
+                      name="current"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                    />
+                  </label>
+                  <label>
+                    New password · minimum 12 characters
+                    <input
+                      name="password"
+                      type="password"
+                      minLength={12}
+                      maxLength={128}
+                      required
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  <button className="primary">
+                    Change password and end all sessions
+                  </button>
+                </form>
+              </section>
+            )}
+          </>
+        )}
+      </fieldset>
+      {desk && tab === "Inventory" && <Inventory />}
+    </div>
+  );
 }

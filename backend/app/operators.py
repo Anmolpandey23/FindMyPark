@@ -11,7 +11,7 @@ from sqlalchemy import ForeignKey, JSON, String, select
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .bookings import Offer, Reservation, Window, commit, publish, rate
-from .db import Base, Capacity, ParkingTerms, Session, User, Zone, get_db, now, uid
+from .db import Base, ParkingTerms, Session, User, get_db, now, uid
 from .inventory import duplicates, save_record
 from .schemas import Credentials, HoursSlot, Input, InventoryRecord
 from .security import digest, session_user, verify_password

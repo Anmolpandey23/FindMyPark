@@ -4,6 +4,13 @@ import { useState, useEffect, FormEvent } from "react";
 import Inventory from "./Inventory";
 import "../operator/operator.css";
 type Site = {
+  windows?: {
+    id: string;
+    start: string;
+    allocation: number;
+    taken: number;
+    valid: boolean;
+  }[];
   id: string;
   email: string;
   zone: string | null;
@@ -75,7 +82,13 @@ export default function Admin() {
       }
       const data = await api("desk");
       setDesk(data);
-      setMsg(data ? "Updated just now" : "Please sign in again.");
+      setMsg(
+        data
+          ? path === "direct"
+            ? "Parking area published. Manage its booking hours below."
+            : "Updated just now"
+          : "Please sign in again.",
+      );
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -153,19 +166,26 @@ export default function Admin() {
         ) : (
           <>
             <div className="opRow">
-              {["Applications", "Bookings", "Inventory", "Security"].map(
-                (t) => (
-                  <button
-                    key={t}
-                    aria-pressed={tab === t}
-                    onClick={() => setTab(t)}
-                  >
-                    {t}
-                  </button>
-                ),
-              )}
+              {[
+                "Applications",
+                "Add parking",
+                "Bookings",
+                "Inventory",
+                "Security",
+              ].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={tab === t}
+                  onClick={() => setTab(t)}
+                >
+                  {t}
+                </button>
+              ))}
               <button onClick={() => act("")}>Refresh ↻</button>
             </div>
+            {tab === "Add parking" && (
+              <Direct key={desk.sites.length} sites={desk.sites} act={act} />
+            )}
             {tab === "Applications" && (
               <section>
                 <h2>Owners &amp; parking areas</h2>
@@ -383,5 +403,314 @@ export default function Admin() {
       </fieldset>
       {desk && tab === "Inventory" && <Inventory />}
     </div>
+  );
+}
+
+type Values = Record<string, string>;
+function releaseData(v: Values) {
+  return {
+    start: v.date + "T" + v.hour + ":00:00+05:30",
+    hours: +v.duration,
+    spaces: +v.spaces,
+    committed: true,
+  };
+}
+function Hours({ capacity }: { capacity?: number }) {
+  return (
+    <>
+      <p>
+        Choose future hours within 30 days. Each hour is booked separately.
+        Drivers pay on arrival.
+      </p>
+      <div className="form-grid">
+        <label>
+          Date
+          <input required type="date" name="date" />
+        </label>
+        <label>
+          First hour (IST)
+          <select required name="hour" defaultValue="">
+            <option value="">Select hour</option>
+            {Array.from({ length: 24 }, (_, i) =>
+              String(i).padStart(2, "0"),
+            ).map((h) => (
+              <option key={h} value={h}>
+                {h}:00
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Consecutive hours
+          <input
+            name="duration"
+            required
+            type="number"
+            min="1"
+            max="24"
+            defaultValue="1"
+          />
+        </label>
+        <label>
+          Bookable spaces per hour
+          <input
+            name="spaces"
+            required
+            type="number"
+            min="1"
+            max={capacity || 10000}
+          />
+        </label>
+      </div>
+      <label>
+        <input
+          style={{ display: "inline", width: "auto" }}
+          type="checkbox"
+          required
+        />{" "}
+        These spaces are reserved for FindMyPark bookings.
+      </label>
+    </>
+  );
+}
+function Direct({
+  sites,
+  act,
+}: {
+  sites: Site[];
+  act: (path: string, body: unknown) => Promise<void>;
+}) {
+  const [always, setAlways] = useState(false),
+    [enabled, setEnabled] = useState(true);
+  function save(fn: (v: Values) => Promise<void>) {
+    return (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      void fn(Object.fromEntries(new FormData(e.currentTarget)) as Values);
+    };
+  }
+  return (
+    <>
+      <section>
+        <h2>Add parking directly</h2>
+        <p>
+          Publish a public area in Nagpur under your admin account. No operator
+          registration is required.
+        </p>
+        <form
+          onSubmit={save((v) =>
+            act("direct", {
+              area: {
+                name: v.name,
+                lat: +v.lat,
+                lon: +v.lon,
+                capacity: +v.capacity,
+                vehicle: v.vehicle,
+                price: +v.price,
+                evidence: v.evidence,
+                hours: always ? null : { start: v.open, end: v.close },
+              },
+              until: v.expiry + "T00:00:00+05:30",
+              verified: true,
+              release: enabled ? releaseData(v) : null,
+            }),
+          )}
+        >
+          <label>
+            Parking area name
+            <input required name="name" minLength={3} maxLength={160} />
+          </label>
+          <div className="form-grid">
+            <label>
+              Entrance latitude
+              <input
+                required
+                name="lat"
+                type="number"
+                step="any"
+                min="20.9"
+                max="21.4"
+              />
+            </label>
+            <label>
+              Entrance longitude
+              <input
+                required
+                name="lon"
+                type="number"
+                step="any"
+                min="78.8"
+                max="79.4"
+              />
+            </label>
+            <label>
+              Vehicle
+              <select name="vehicle">
+                <option value="car">Car</option>
+                <option value="two_wheeler">Two-wheeler</option>
+              </select>
+            </label>
+            <label>
+              Physical capacity
+              <input
+                required
+                type="number"
+                name="capacity"
+                min="1"
+                max="10000"
+              />
+            </label>
+            <label>
+              Hourly price (₹) · 0 for free
+              <input required type="number" name="price" min="0" max="100000" />
+            </label>
+            <label>
+              Daily schedule
+              <select
+                value={always ? "all" : "hours"}
+                onChange={(e) => setAlways(e.target.value === "all")}
+              >
+                <option value="hours">Fixed hours</option>
+                <option value="all">Open 24 hours</option>
+              </select>
+            </label>
+            {!always && (
+              <>
+                <label>
+                  Opens (IST)
+                  <input type="time" required name="open" />
+                </label>
+                <label>
+                  Closes (IST)
+                  <input type="time" required name="close" />
+                </label>
+              </>
+            )}
+          </div>
+          <label>
+            Operator authorization and capacity evidence (public link or permit
+            reference)
+            <input required name="evidence" minLength={8} maxLength={500} />
+          </label>
+
+          <label>
+            Authorization expires at midnight IST
+            <input name="expiry" type="date" required />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              style={{ display: "inline", width: "auto" }}
+              required
+            />{" "}
+            I verified public access, capacity, hours, rates and authority to
+            offer parking here.
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              style={{ display: "inline", width: "auto" }}
+              checked={enabled}
+              onChange={(e) => setEnabled(e.target.checked)}
+            />{" "}
+            Enable bookings now
+          </label>
+          {enabled && <Hours />}
+          <button className="primary">
+            {enabled ? "Publish area and open bookings" : "Publish area only"}
+          </button>
+        </form>
+      </section>
+      <h2>My parking areas</h2>
+      {!sites.some((s) => s.windows) && (
+        <p>Areas you publish here will appear below.</p>
+      )}
+      {sites
+        .filter((s) => s.windows)
+        .map((s) => {
+          const path = "direct/" + s.id,
+            d = s.details;
+          return (
+            <section key={s.id}>
+              <h2>{d.name}</h2>
+              <p>
+                {d.vehicle.replace("_", " ")} · {d.capacity} spaces · ₹{d.price}
+                /hour
+              </p>
+              <form
+                className="opRow"
+                onSubmit={save((v) =>
+                  act(path + "/price", { price: +v.price }),
+                )}
+              >
+                <label>
+                  Hourly rate (₹)
+                  <input
+                    key={d.price}
+                    name="price"
+                    type="number"
+                    min="0"
+                    max="100000"
+                    required
+                    defaultValue={d.price}
+                  />
+                </label>
+                <button>Update price</button>
+              </form>
+              <h3>Open more booking hours</h3>
+              <form
+                onSubmit={save((v) => act(path + "/hours", releaseData(v)))}
+              >
+                <Hours capacity={d.capacity} />
+                <button className="primary">Publish hours</button>
+              </form>
+              <h3>Booking schedule</h3>
+              <p>
+                Reduce allocation to the booked count to pause sales. Raise it
+                to reopen bookings.
+              </p>
+              {s.windows?.map((w) => (
+                <article key={w.id}>
+                  <strong>
+                    {new Date(w.start).toLocaleString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}{" "}
+                    IST
+                  </strong>
+                  <p>
+                    {w.taken} booked · {w.allocation} allocated ·{" "}
+                    {w.valid && Date.parse(w.start) > Date.now()
+                      ? w.allocation - w.taken + " available"
+                      : "Sales closed"}
+                  </p>
+                  {Date.parse(w.start) > Date.now() && (
+                    <form
+                      className="opRow"
+                      onSubmit={save((v) =>
+                        act(path + "/hours/" + w.id, { allocation: +v.total }),
+                      )}
+                    >
+                      <label>
+                        Total allocation
+                        <input
+                          key={w.allocation}
+                          type="number"
+                          required
+                          name="total"
+                          min={w.taken}
+                          max={d.capacity}
+                          defaultValue={w.allocation}
+                        />
+                      </label>
+                      <button>Save slots</button>
+                    </form>
+                  )}
+                </article>
+              ))}
+            </section>
+          );
+        })}
+    </>
   );
 }

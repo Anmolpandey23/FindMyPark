@@ -1,0 +1,33 @@
+# Free preview deployment. Render Free web services sleep when idle and Free
+# Postgres expires after 30 days; use paid plans for persistent availability.
+services:
+  - type: web
+    name: findmypark-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: findmypark-db
+          property: connectionString
+      - key: APP_ORIGIN
+        value: https://findmypark-nagpur.netlify.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PROVIDER_USER_AGENT
+        value: FindMyPark/0.2 (https://findmypark-nagpur.netlify.app)
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+databases:
+  - name: findmypark-db
+    plan: free
+    region: singapore
+    databaseName: findmypark
+    user: findmypark
+    postgresMajorVersion: "16"

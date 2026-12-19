@@ -32,3 +32,5 @@ android/build/
 *.apk
 *.aab
 .next-*/
+.netlify/
+frontend/out/

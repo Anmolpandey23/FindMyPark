@@ -8,3 +8,4 @@ export default function manifest(): MetadataRoute.Manifest {
   icons:[{src:'/icon.png',sizes:'192x192',type:'image/png'}]
  };
 }
+export const dynamic = 'force-static';

@@ -121,6 +121,13 @@ class Audit(Base):
 
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./findmypark.db')
+# Render exposes PostgreSQL URLs without a SQLAlchemy driver suffix. Use the
+# psycopg 3 driver already pinned by this service instead of SQLAlchemy's
+# default psycopg2 driver.
+if DATABASE_URL.startswith('postgres://'):
+    DATABASE_URL = 'postgresql+psycopg://' + DATABASE_URL.removeprefix('postgres://')
+elif DATABASE_URL.startswith('postgresql://'):
+    DATABASE_URL = 'postgresql+psycopg://' + DATABASE_URL.removeprefix('postgresql://')
 engine = create_engine(DATABASE_URL, **({'connect_args': {'check_same_thread': False}} if DATABASE_URL.startswith('sqlite') else {}))
 if DATABASE_URL.startswith('sqlite'):
     @event.listens_for(engine, 'connect')

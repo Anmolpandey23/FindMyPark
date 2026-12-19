@@ -1,0 +1,14 @@
+[build]
+  base = "frontend"
+  command = "FMP_STATIC_DEPLOY=1 npm run build"
+  publish = "out"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Keep API calls same-origin so browser session cookies remain first-party.
+[[redirects]]
+  from = "/api/v1/*"
+  to = "https://findmypark-api.onrender.com/api/v1/:splat"
+  status = 200
+  force = true

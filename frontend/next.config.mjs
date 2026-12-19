@@ -8,4 +8,10 @@ const config = {
     return [{ source:'/:path*', headers:[{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},{key:'Permissions-Policy',value:'geolocation=(self), camera=(), microphone=(self)'}]}];
   }
 };
+if (process.env.FMP_STATIC_DEPLOY === '1') {
+  config.output = 'export';
+  config.images = {unoptimized:true};
+  delete config.rewrites;
+  delete config.headers;
+}
 export default config;

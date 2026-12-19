@@ -95,7 +95,7 @@ export default function Landing(){
  {questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
  </main>
  <footer><div className="wrap end"><div><strong>FindMyPark</strong><p>Parking search and directions for cars and two-wheelers in Nagpur, Maharashtra.</p></div>
- <div><b>Explore</b><Link href="/map">Parking map</Link><a href="#places">Parking areas</a><Link href="/map?panel=saved">Saved places</Link></div>
+ <div><b>Explore</b><Link href="/operator">Operator dashboard</Link><Link href="/map">Parking map</Link><a href="#places">Parking areas</a><Link href="/map?panel=saved">Saved places</Link></div>
  <div><b>Popular destinations</b>{['Sitabuldi','Nagpur Junction','Dharampeth','VR Nagpur'].map(q=><Link key={q} href={{pathname:'/map',query:{q,vehicle}}}>{q}</Link>)}</div>
  <div><b>Help</b><a href="#how">How it works</a><a href="#faq">FAQs</a><Link href="/map?panel=privacy">Location privacy</Link></div></div>
  <div className="base"><div className="wrap">© 2026 FindMyPark<a href="#home">Back to top ↑</a></div></div></footer>

@@ -118,3 +118,8 @@ def test_direct_publish(client):
     assert client.post(path+'/hours/'+wid,json={'allocation':1}).status_code==200
     assert len(client.get(offers+'two_wheeler').json())==2
     assert len(client.get('/api/v1/admin/desk').json()['sites'][0]['windows'])==3
+    bay_report=dict(free=['A1','A2'],occupied=['A3'],observed=True)
+    assert client.post(path+'/bays',json=bay_report).status_code==200
+    payload=client.get('/api/v1/parking-zones/'+r.json()['zone']).json()
+    assert payload['counts']['remaining']==2 and payload['counts']['bays']['A3']=='occupied'
+    assert client.post(path+'/bays',json={**bay_report,'occupied':['A1']}).status_code==422

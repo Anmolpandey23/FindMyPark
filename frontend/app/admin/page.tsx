@@ -1,4 +1,5 @@
 "use client";
+import BayReport from "../../components/BayReport";
 import Link from "next/link";
 import { useState, useEffect, FormEvent } from "react";
 import Inventory from "./Inventory";
@@ -656,6 +657,10 @@ function Direct({
                 </label>
                 <button>Update price</button>
               </form>
+              <BayReport
+                capacity={d.capacity}
+                save={(body) => void act(path + "/bays", body)}
+              />
               <h3>Open more booking hours</h3>
               <form
                 onSubmit={save((v) => act(path + "/hours", releaseData(v)))}

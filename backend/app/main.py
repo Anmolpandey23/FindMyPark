@@ -20,7 +20,7 @@ from .db import Audit, Authorization, Base, Capacity, Consent, Feedback, Imagery
 from .domain import distance_m, estimate, legal, movement, parse_time
 from .schemas import Input, ArrivalInput, TermsInput, RasterSearch, PlaceSearch, ConsentInput, CountInput, Credentials, Event, FeedbackInput, ImagerySearch, Recommend, RouteInput, ZoneInput
 from .inventory_policy import eligibility, open_at, current_terms
-from .driver_activity import group_signals, summarize
+from .driver_activity import group_signals, summarize, calibrate
 from .counts import measured, evidence_data
 from .security import admin, current_user, digest, hash_password, verify_password
 
@@ -159,12 +159,14 @@ def audit(db, actor, action, resource):
     db.add(Audit(actor=actor.id, action=action, resource=resource, timestamp=now().isoformat()))
 
 
-def zone_payload(db, zone, at=None):
+def zone_payload(db, zone, at=None, signals=None):
     at = at or now()
     auth = db.scalar(select(Authorization).where(Authorization.zone_id == zone.id))
     capacity = db.get(Capacity, zone.id)
     observations = db.scalars(select(Observation).where(Observation.zone_id == zone.id)).all()
-    measured_evidence = {o.id: db.get(CountEvidence,o.id) for o in observations}
+    observations.sort(key=lambda o:(parse_time(o.acquired_at),parse_time(o.ingested_at),o.id),reverse=True)
+    measured_evidence = {e.observation_id:e for e in db.scalars(select(CountEvidence).where(
+        CountEvidence.observation_id.in_([o.id for o in observations[:100]])))}
     counts = measured(capacity,observations,{k:v for k,v in measured_evidence.items() if v},at)
     terms_record = db.get(ParkingTerms, zone.id)
     terms = current_terms(terms_record.terms if terms_record else None, at)
@@ -181,7 +183,13 @@ def zone_payload(db, zone, at=None):
     if zone.mode=='live':
         can_estimate=eligible and eligibility(zone,auth,profile,zone.vehicles[0],at)[0]
         baseline=next((o for o in observations if o.acquired_at==counts['observed_at']),None)
-        activity=summarize(group_signals(db,at)[zone.id],counts if can_estimate else None,baseline)
+        activity=summarize((signals if signals is not None else group_signals(db,at))[zone.id],counts if can_estimate else None,baseline)
+        calibrate(activity,[measured_evidence.get(o.id) for o in observations[:100]
+                            if capacity and o.id in measured_evidence and measured_evidence[o.id].data.get('capacity_verified_at')==capacity.verified_at])
+        if can_estimate and baseline and counts['status']=='fresh':
+            counts['bays']=measured_evidence[baseline.id].data.get('bays')
+            if counts['bays']:
+                activity['estimate']=None
     return {'driver_activity':activity,'id': zone.id, 'name': zone.name, 'mode': zone.mode, 'label': 'SIMULATED' if zone.mode == 'demo' else 'LIVE INVENTORY',
             'lat': zone.lat, 'lon': zone.lon, 'vehicles': zone.vehicles,
             'legal_status': terms['access'] if restricted else 'approved' if eligible else (auth.status if auth and auth.status != 'approved' else 'unverified_or_expired'),
@@ -285,11 +293,13 @@ def nearby(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180
     else:
         candidates = db.scalars(select(Zone).where(Zone.mode == mode)).all()
     results = []
+    at=now()
+    signals=group_signals(db,at)
     for zone in candidates:
         distance = distance_m(lat, lon, zone.lat, zone.lon)
         if distance <= radius_m:
-            results.append({**zone_payload(db, zone), 'distance_m': round(distance)})
-    return {'items': sorted(results, key=lambda z: (z['distance_m'], z['id']))[:100], 'distance_kind': 'straight-line; not route distance'}
+            results.append({**zone_payload(db, zone,at,signals), 'distance_m': round(distance)})
+    return {'items': sorted(results, key=lambda z: (z['distance_m'], z['id'])), 'distance_kind': 'straight-line; not route distance'}
 
 
 @app.get('/api/v1/parking-zones/{zone_id}')

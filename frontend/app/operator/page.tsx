@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import BayReport from "../../components/BayReport";
 import Link from "next/link";
 import { useState, useEffect, FormEvent } from "react";
 import "./operator.css";
@@ -403,6 +404,15 @@ export default function Operator() {
                             </label>
                             <button>Update rate</button>
                           </form>
+                          <BayReport
+                            capacity={d.capacity}
+                            save={(body) =>
+                              void run(
+                                () => api(path + "/bays", body),
+                                "Bay report saved",
+                              )
+                            }
+                          />
                           <h3>Release a one-hour slot</h3>
                           <p>
                             Choose a whole hour within 30 days. Hold these

@@ -4,7 +4,7 @@ import secrets
 import time
 from datetime import timedelta, datetime
 from typing import Literal
-from .operators import Application, approve_site, price, stock, Price, Stock, active, owned
+from .operators import BayReport, record_bays, Application, approve_site, price, stock, Price, Stock, active, owned
 from .bookings import stage_window, Offer
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select, delete
@@ -174,3 +174,8 @@ def change_rate(ident: str, body: Price, user=Depends(admin), db=Depends(get_db)
 @router.post('/direct/{ident}/hours/{wid}')
 def change_slots(ident: str, wid: str, body: Stock, user=Depends(admin), db=Depends(get_db)):
     return stock(ident,wid,body,user,db)
+
+
+@router.post('/direct/{ident}/bays')
+def report(ident:str,body:BayReport,user=Depends(admin),db=Depends(get_db)):
+    return record_bays(ident,body,user,db)

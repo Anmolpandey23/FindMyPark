@@ -210,3 +210,30 @@ def dashboard(user=Depends(account), db=Depends(get_db)):
     pending = [dict(id=s.id, details=s.details, email=db.get(User, s.owner).email)
                for s in db.scalars(select(Site).where(Site.status=='pending', Site.owner!=user.id))] if user.admin else []
     return dict(email=user.email, admin=user.admin, sites=sites, pending=pending)
+
+
+class BayReport(Input):
+    free: list[str] = Field(max_length=1000)
+    occupied: list[str] = Field(max_length=1000)
+    observed: Literal[True]
+
+
+def record_bays(ident, body, user, db):
+    from .occupancy_feed import Snapshot, store_snapshot
+    from pydantic import ValidationError
+    site = owned(db,user,ident)
+    labels = body.free + body.occupied
+    if len(set(labels)) != len(labels):
+        raise HTTPException(422,'Duplicate bay labels')
+    try:
+        snapshot = Snapshot(event_id=uid(),zone_id=site.zone,capacity=len(labels),
+                            occupied=len(body.occupied),acquired_at=now(),
+                            bays={**dict.fromkeys(body.free,'free'), **dict.fromkeys(body.occupied,'occupied')})
+    except ValidationError:
+        raise HTTPException(422,'Use distinct bay labels of 1–24 letters, digits, hyphens or underscores')
+    return store_snapshot(snapshot,db,'Site staff count','Site-authorized public bay status','staff_bays')
+
+
+@router.post('/sites/{ident}/bays')
+def report(ident:str,body:BayReport,user=Depends(account),db=Depends(get_db)):
+    return record_bays(ident,body,user,db)

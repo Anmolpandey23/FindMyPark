@@ -109,3 +109,8 @@
 .travel-options .directions-go{background:#096c58;color:white;padding:0 12px}
 .travel-options button:hover{box-shadow:inset 0 0 0 2px #50ad95}
 @media(max-width:440px){.travel-options button{padding:0 5px;font-size:12px}.route-dock{padding-inline:7px}.travel-options .directions-go{padding:0 8px}}
+
+.bayReadings{margin:16px 0;font-size:14px}
+.bayReadings div{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto}
+.bayReadings span{background:#fbe7e4;color:#88241f;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere}
+.bayReadings span[data-state=free]{color:#075740;background:#d9f6e9}

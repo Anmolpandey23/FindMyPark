@@ -144,7 +144,7 @@ def process_raster(source, metadata, bbox=None):
             # A small display preview, independent of model input scaling.
             preview = np.zeros_like(rgb, dtype='uint8')
             for i in range(3):
-                low, high = np.percentile(rgb[i][valid], [2, 98])
+                low, high = np.percentile(rgb[i][valid], [1, 99])
                 if high > low:
                     preview[i] = np.clip((rgb[i]-low)/(high-low)*255, 0, 255).astype('uint8')
             preview[:, ~valid] = 0
@@ -159,6 +159,7 @@ def process_raster(source, metadata, bbox=None):
             if resolution > .5:
                 return {**result, 'status': 'broad_area_only', 'model_version': None,
                     'reason': 'Resolution is inadequate for detailed parking detection. Preview and coverage only; no parking or vacancy claimed.'}
+            result["bay_candidates"] = marked_bays(preview,valid,transform,src.crs,resolution)
             config = model_configuration()
             if not config:
                 return {**result, 'status': 'blocked_missing_model', 'model_version': None,
@@ -171,3 +172,46 @@ def process_raster(source, metadata, bbox=None):
                 'evaluation_reference': config['evaluation_reference'], 'validation_status': 'operator supplied; independent field validation still required',
                 'candidates': polygonize(probabilities, valid, transform, src.crs, config['threshold']),
                 'reason': 'Visual candidates only. No legal status, tariff, verified capacity or current vacancy inferred.'}
+
+
+def marked_bays(rgb, valid, transform, crs, resolution):
+    """Review-only rectangles between repeated bright divider lines aligned with raster axes."""
+    if not .02 <= resolution <= .15:
+        return []
+    gray = rgb.astype('float32').mean(axis=0)
+    features = []
+    for swap in (False, True):
+        image, mask = (gray.T, valid.T) if swap else (gray, valid)
+        step = abs(transform.a if swap else transform.e)
+        cross = abs(transform.e if swap else transform.a)
+        if min(step,cross)<.02 or transform.b or transform.d:
+            continue
+        gap = max(2,round(.35/cross))
+        lines = (image>165) & mask
+        for shift in (-gap,gap):
+            lines &= (image-np.roll(image,shift,axis=1)>55) & np.roll(mask,shift,axis=1)
+        lines[:,:gap]=False
+        lines[:,-gap:]=False
+        runs = {}
+        for x in np.flatnonzero(lines.sum(axis=0)*step>=4):
+            edges = np.flatnonzero(np.diff(np.r_[False,lines[:,x],False]))
+            for y,end in edges.reshape(-1,2):
+                if 4 <= (end-y)*step <= 6.5:
+                    runs.setdefault((int(y),int(end)),[]).append(int(x))
+        for (y,end),xs in runs.items():
+            groups = np.split(xs,np.flatnonzero(np.diff(xs)>1)+1)
+            centers = [float(g.mean()+.5) for g in groups if len(g)*cross<=.35]
+            ok = [2.1 <= d*cross <= 3.3 for d in np.diff(centers)]
+            for i,good in enumerate(ok):
+                if not good or not ((i and ok[i-1]) or (i+1<len(ok) and ok[i+1])):
+                    continue
+                a,b = centers[i:i+2]
+                if not mask[y:end,int(a):int(b)+1].all():
+                    continue
+                ring=[transform*((v,u) if swap else (u,v)) for u,v in [(a,y),(b,y),(b,end),(a,end),(a,y)]]
+                geom=transform_geom(crs,'EPSG:4326',dict(type='Polygon',coordinates=[ring]))
+                features.append(dict(type='Feature',geometry=geom,properties=dict(
+                    method='painted-dividers-v1',legal_status='unverified',vacancy=None,review_required=True)))
+                if len(features)>=500:
+                    return features
+    return features

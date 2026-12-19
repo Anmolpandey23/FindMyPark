@@ -48,3 +48,33 @@ def summarize(rows, counts=None, baseline=None):
                             'until':(observed+timedelta(minutes=10)).isoformat(),
                             'baseline_at':counts['observed_at']}
     return result
+
+
+def evaluate_update(db, zone_id, capacity, previous, stamp, occupied):
+    """Compare post-baseline transitions with the next feed count, before rebasing."""
+    from .db import CountEvidence
+    from .counts import measured
+    if not previous:
+        return None
+    proof = db.get(CountEvidence, previous.id)
+    at = parse_time(stamp)
+    counts = measured(capacity, [previous], {previous.id: proof}, at)
+    prediction = summarize(group_signals(db, at)[zone_id], counts, previous)['estimate']
+    if not prediction:
+        return None
+    return {'gps_error': abs(prediction['occupied']-occupied),
+            'unchanged_error': abs(previous.occupied-occupied)}
+
+
+def calibrate(activity, evidence):
+    pairs = [e.data['comparison'] for e in evidence if e and e.data.get('comparison')][:30]
+    if not pairs:
+        return
+    n = len(pairs)
+    gps = sum(x['gps_error'] for x in pairs)
+    unchanged = sum(x['unchanged_error'] for x in pairs)
+    paused = n >= 5 and gps > unchanged
+    activity['validation'] = dict(samples=n, gps_mae=round(gps/n,2),
+                                  baseline_mae=round(unchanged/n,2), paused=paused)
+    if paused:
+        activity['estimate'] = None

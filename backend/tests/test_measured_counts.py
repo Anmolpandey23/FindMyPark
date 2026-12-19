@@ -100,3 +100,38 @@ def test_admin_observation_gets_traceable_snapshot(client):
         db.get(Capacity,zone).spaces=50
         db.commit()
     assert client.get('/api/v1/parking-zones/'+zone).json()['counts']['status']=='capacity_changed'
+
+
+def test_bay_feed(client,monkeypatch):
+    zone=inventory(client)
+    headers=configured(monkeypatch,zone)
+    url='/api/v1/integrations/occupancy'
+    bays={f'B{i}':'occupied' if i<20 else 'free' for i in range(40)}
+    data={**body(zone),'bays':bays}
+    assert client.post(url,json={**data,'occupied':19},headers=headers).status_code==422
+    assert client.post(url,json=data,headers=headers).status_code==201
+    result=client.get('/api/v1/parking-zones/'+zone).json()
+    assert result['counts']['bays']==bays
+    assert client.post(url,json=body(zone,21,.1),headers=headers).status_code==201
+    assert client.get('/api/v1/parking-zones/'+zone).json()['counts']['bays'] is None
+
+
+def test_calibration_pause():
+    from app.driver_activity import calibrate
+    activity=dict(estimate={'remaining':3})
+    calibrate(activity,[NS(data=dict(comparison=dict(gps_error=2,unchanged_error=1)))]*5)
+    assert activity['validation']['paused'] and activity['estimate'] is None
+
+
+def test_next_snapshot_scores_gps(client,monkeypatch):
+    from app.main import save_signal
+    zone=inventory(client)
+    headers=configured(monkeypatch,zone)
+    url='/api/v1/integrations/occupancy'
+    assert client.post(url,json=body(zone,20,10),headers=headers).status_code==201
+    with client.factory() as db:
+        save_signal(db,'test-user',zone,'parked')
+        db.commit()
+    assert client.post(url,json=body(zone,21,0),headers=headers).status_code==201
+    payload=client.get('/api/v1/parking-zones/'+zone).json()
+    assert payload['driver_activity']['validation']==dict(samples=1,gps_mae=0,baseline_mae=1,paused=False)

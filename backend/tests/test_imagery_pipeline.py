@@ -80,3 +80,15 @@ def test_provider_failure_is_persisted_not_fabricated(client,monkeypatch):
     assert stored['status']=='failed'
     assert 'candidates' not in stored['result']
     assert client.get('/api/v1/imagery/candidates').json()['features']==[]
+
+
+def test_painted_rows_only_for_review(tmp_path):
+    data=np.full((3,80,100),30,dtype='uint8')
+    data[:,10:60,[12,37,62,87]]=245
+    path=tmp_path/'lines.tif'
+    with rasterio.open(path,'w',driver='GTiff',width=100,height=80,count=3,dtype='uint8',crs='EPSG:32644',transform=from_origin(300000,2300000,.1,.1)) as dst:
+        dst.write(data)
+    result=pipeline.process_raster(str(path),metadata())
+    assert len(result['bay_candidates'])==3
+    assert result['bay_candidates'][0]['properties']['vacancy'] is None
+    assert result['capacity'] is None and not result['live_occupancy']

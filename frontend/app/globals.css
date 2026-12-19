@@ -32,8 +32,7 @@
 .spot-note,.wide-list .spot-note{color:#607169;font-size:12px;line-height:1.4;margin:0}
 .spot-km,.wide-list .spot-km{display:block;border-radius:12px;background:#f0f1fd;color:#494d6c;text-align:center;line-height:1.2;font-size:15px;font-weight:700;padding:10px;min-width:56px;margin:0}
 .spot-detail{padding:20px;scrollbar-width:thin}
-.spot-detail>.close,.photo-tools button{border-radius:50%;background:white;color:#1a3040;box-shadow:0 2px 8px #10213823;width:36px;height:36px;font-size:21px;border:0;padding:0;display:grid;place-items:center}
-.spot-detail>.close{left:12px;top:12px;right:auto;z-index:2}
+.spot-detail>.spot-dismiss,.photo-tools button{border-radius:50%;background:white;color:#1a3040;box-shadow:0 2px 8px #10213823;width:36px;height:36px;font-size:21px;border:0;padding:0;display:grid;place-items:center}
 .spot-photo{position:relative;display:grid;place-items:center;background:#e6efe9;color:#2e5447;aspect-ratio:1.95;margin:-20px -20px 10px;isolation:isolate;font-size:14px}
 .spot-raster{position:absolute;inset:0;background-size:cover;background-position:center;z-index:-1}
 .photo-tools{position:absolute;right:12px;top:12px;display:flex;gap:7px}
@@ -63,7 +62,6 @@
 .venue-kinds{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 8px}
 .venue-kinds button{border:1px solid #d2dfda;border-radius:17px;padding:7px 10px;font-size:13px;color:#21463b;background:white}
 .venue-kinds button[aria-pressed=true]{background:#11654e;color:white;border-color:#11654e}
-.booking-partner{display:block;text-align:center;padding:12px 14px;background:#5742bf;color:white;font-weight:600;text-decoration:none;border-radius:11px}
 .map-area:has(.bay-return) .spot-detail{display:none}
 .bay-return{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:650;background:#fff;color:#145947;font-weight:bold;box-shadow:0 3px 16px #10213830;border-radius:16px;padding:12px;width:max-content;max-width:90%}
 .map-area:has(.bay-return) .parking-map-symbol.selected{display:none}
@@ -94,14 +92,20 @@
  .list-mode .spot-detail{top:70px;bottom:8px}
 }
 
-.spot-detail {overscroll-behavior:contain;scroll-padding-top:128px}
-.spot-controls {position:sticky;top:-20px;z-index:5;margin:-20px -20px 20px;padding:10px 12px;background:white;border-bottom:1px solid var(--line);box-shadow:0 3px 12px #12352d12;font-size:13px}
-.spot-buttons,.spot-origin {display:flex;align-items:center;gap:8px;justify-content:space-between}
-.spot-buttons select,.spot-buttons button {height:42px;width:auto;min-width:0;margin:0;padding:0 10px;font-size:14px}
-.spot-buttons .spot-dismiss {flex:none;width:42px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:26px;border:0}
-.spot-buttons .primary {flex:1}
-.spot-origin {margin-top:6px;font-size:12px}
-.spot-origin button {color:var(--green);font-size:12px;font-weight:700;background:none;border:0;text-decoration:underline;padding:6px 0}
-.spot-controls small {display:block;color:var(--muted);margin-top:4px;font-size:12px}
-.spot-controls [role=status] {margin-top:6px;color:#963c15}
-@media(max-width:420px){.spot-buttons {gap:4px}.spot-buttons select,.spot-buttons .primary{font-size:13px;padding:0 5px}}
+.detail.spot-detail{display:flex;flex-direction:column;overflow:hidden;padding:0;bottom:14px}
+.spot-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:20px;scrollbar-width:thin}
+.spot-detail>.spot-dismiss{position:absolute;right:12px;top:12px;z-index:3;font-size:26px}
+.spot-detail .photo-tools{right:58px}
+.spot-scroll>p{font-size:14px;color:var(--muted);line-height:1.55}
+.spot-scroll .slot-box,.modal .slot-box{background:#eff7f4}
+.spot-scroll .slot-box button,.modal .slot-box button{background:var(--green)}
+.route-dock{background:#fff;border-top:1px solid var(--line);padding:10px 12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 14px #163b340a}
+.route-dock small{display:block;color:#516660;font-size:12px;margin-bottom:8px}
+.route-dock [role=status]{color:#963c15;font-size:13px;margin-bottom:6px}
+.travel-options{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.travel-options button{border:0;border-radius:24px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;min-height:42px;flex:auto;background:white;color:#155e51}
+.travel-options svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.travel-options button[aria-pressed=true]{background:#dbf3e9}
+.travel-options .directions-go{background:#096c58;color:white;padding:0 12px}
+.travel-options button:hover{box-shadow:inset 0 0 0 2px #50ad95}
+@media(max-width:440px){.travel-options button{padding:0 5px;font-size:12px}.route-dock{padding-inline:7px}.travel-options .directions-go{padding:0 8px}}

@@ -69,23 +69,45 @@ export function Booking({zone:z,vehicle,user,unavailable}:{zone:Zone;vehicle:str
   setBusy(true);setMessage('');
   try{
    const b=await request(path,'POST',body);
-   setMessage(b.reference?'Booked · '+b.reference+' · View or cancel in My Bookings.':b.requested?'Request saved for review. No space reserved.':'Booking hour published.');
+   setMessage(b.reference?'Booked · '+b.reference+' · View or cancel in My Bookings.':b.requested?'Alert saved in My Bookings. No space reserved.':'Booking hour published.');
+   window.dispatchEvent(new Event('booking-update'));
    setChoice('');
   }catch(e){setMessage((e as Error).message);}
   finally{setBusy(false);setRefresh(v=>v+1);}
  }
  return <section className="slot-box">
- {failed?<strong>Booking service unavailable</strong>:slots===null?'Checking booking times…':slots.length?<><strong>Reserve one hour</strong>
+ {failed?<strong>Booking service unavailable</strong>:slots===null?'Checking booking times…':slots.length?<><strong>Book with FindMyPark · 1 hour</strong>
  <select aria-label="Booking time" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose a start time</option>{slots.map(o=><option value={o.id} key={o.id}>{india(o.start)} · {o.remaining} left</option>)}</select>
  {selected&&<p>{selected.charge} · {vehicle.replaceAll('_',' ')} · {selected.restrictions} Cancel before the start time.</p>}
- <button disabled={!selected||busy} onClick={()=>void submit('reserve/'+choice+'?vehicle='+vehicle)}>{'Confirm booking'}</button></>:z.venue?.booking?<><strong>Check parking on Park+</strong><p>Confirm the date, vehicle, price and availability on Park+. External reservations are managed there.</p><a className="booking-partner" href={z.venue.booking} target="_blank" rel="noreferrer">Open Park+ listing ↗</a></>:<><strong>No booking times on FindMyPark</strong><p>Request booking access for this area. This does not reserve a space.</p><button disabled={busy} onClick={()=>void submit('interest/'+z.id)}>{'Request booking access'}</button></>}
+ <button disabled={!selected||busy} onClick={()=>void submit('reserve/'+choice+'?vehicle='+vehicle)}>{'Confirm booking'}</button></>:<><strong>Booking times unavailable</strong><p>Get an alert in My Bookings when the operator releases spaces. You can still get directions below.</p><button disabled={busy||!user} onClick={()=>void submit('interest/'+z.id)}>Notify me</button></>}
  <div role="status">{message}</div>
  {user?.admin&&z.legal_status==='approved'&&<details><summary>Publish an operator allocation</summary><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void submit('windows/'+z.id,{vehicle,allocation:Number(f.get('quantity')),proof:f.get('proof'),operator_allotted:true,start:f.get('start')+':00+05:30'});}}>
  <label>One hour, India time<input name="start" required type="datetime-local" step="3600"/></label><label>Reserved spaces · {vehicle.replaceAll('_',' ')}<input name="quantity" required type="number" min="1" max={z.capacity??0}/></label><label>Operator agreement reference<input required minLength={8} name="proof"/></label><label><input type="checkbox" required/>Operator committed these spaces for FindMyPark.</label><button disabled={busy}>Release hour</button></form></details>}
  </section>;
 }
 
-export function MyBookings({savedOnly=false}:{savedOnly?:boolean}){
+type Watch={id:string;name:string;offers:Offer[]};
+export function useAlerts(vehicle:string,enabled:boolean){
+ const [alerts,setAlerts]=useState<Watch[]>([]);
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>{
+  if(!enabled)return;
+  let active=true, generation=0;
+  const load=async()=>{
+   const current=++generation;
+   try{
+    const rows=await request('alerts?vehicle='+vehicle);
+    if(active&&current===generation){setAlerts(rows);setFailed(false);}
+   }catch{if(active&&current===generation)setFailed(true);}
+  };
+  void load();
+  const timer=setInterval(()=>{if(!document.hidden)void load();},60000);
+  window.addEventListener('booking-update',load);
+  return ()=>{active=false;clearInterval(timer);window.removeEventListener('booking-update',load);};
+ },[vehicle,enabled]);
+ return {alerts,failed};
+}
+export function MyBookings({savedOnly=false,alerts=[],vehicle='car',failed=false}:{savedOnly?:boolean;alerts?:Watch[];vehicle?:string;failed?:boolean}){
  const [tickets,setTickets]=useState<Ticket[]>([]),[message,setMessage]=useState(''),[saved,setSaved]=useState<{name:string;link:string}[]>([]);
  useEffect(()=>{
   if(!savedOnly)request('mine').then(setTickets).catch(()=>setMessage('Could not load reservations.'));
@@ -95,6 +117,18 @@ export function MyBookings({savedOnly=false}:{savedOnly?:boolean}){
  return <><h3>My bookings</h3>{!tickets.length&&!message&&<p>No active reservations</p>}
  {tickets.map(t=><section className="slot-box" key={t.reference}><strong>{t.name}</strong><p>{india(t.start)} · 1 hour · {t.vehicle.replaceAll('_',' ')} · {t.charge}</p>
  {!t.valid&&<strong>Eligibility changed. Contact the operator before travelling.</strong>}<p>{t.reference}</p>
- {Date.parse(t.start)>Date.now()&&<button onClick={async()=>{if(!confirm('Cancel this reservation?'))return;try{await request('mine/'+t.reference,'DELETE');setTickets(old=>old.filter(o=>o.reference!==t.reference));setMessage('Reservation cancelled.');}catch(e){setMessage((e as Error).message);}}}>Cancel booking</button>}</section>)}
- <p role="status">{message}</p></>;
+ {Date.parse(t.start)>Date.now()&&<button onClick={async()=>{if(!confirm('Cancel this reservation?'))return;try{await request('mine/'+t.reference,'DELETE');setTickets(old=>old.filter(o=>o.reference!==t.reference));setMessage('Reservation cancelled.');window.dispatchEvent(new Event('booking-update'));}catch(e){setMessage((e as Error).message);}}}>Cancel booking</button>}</section>)}
+ <p role="status">{message}</p>
+ <h3>Booking alerts · {vehicle.replaceAll('_',' ')}</h3>
+ {failed?<p>Unable to refresh alerts.</p>:!alerts.length?<p>Choose Notify me on a parking listing for updates here while the map is open.</p>:alerts.map(w=><section className="slot-box" key={w.id}>
+ <strong>{w.name}</strong>
+ {w.offers.length?w.offers.map(o=><div key={o.id}><p>{india(o.start)} · 1 hour · {o.charge} · {o.remaining} left</p><p>{o.restrictions}</p>
+ <button onClick={async()=>{
+  if(!confirm('Reserve one hour at '+w.name+' for '+vehicle.replaceAll('_',' ')+' · '+india(o.start)+' · '+o.charge+'?'))return;
+  try{const result=await request('reserve/'+o.id+'?vehicle='+vehicle,'POST');setMessage('Booked · '+result.reference);setTickets(await request('mine'));}
+  catch(e){setMessage((e as Error).message);}
+  finally{window.dispatchEvent(new Event('booking-update'));}
+ }}>Book now</button></div>):<p>Waiting for booking times</p>}
+ <button onClick={async()=>{try{await request('interest/'+w.id,'DELETE');window.dispatchEvent(new Event('booking-update'));}catch(e){setMessage((e as Error).message);}}}>Stop alerts</button>
+ </section>)}</>;
 }

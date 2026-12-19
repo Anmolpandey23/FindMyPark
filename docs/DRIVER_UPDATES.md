@@ -2,7 +2,7 @@
 
 The map establishes a private guest session through `POST /api/v1/driver-session`. The browser cookie lasts up to 90 days. Anyone using the same browser profile shares this session. Consent starts off for each new guest. Distinct sessions do not prove distinct drivers. Multiple browsers and cleared cookies can inflate participation, so these signals must remain advisory.
 
-TomTom [Parking Availability](https://docs.tomtom.com/parking-api/documentation/parking-availability/parking-availability-api/parking-availability) requires explicit access. India market support does not confirm individual sites. No Nagpur feed is provisioned. Park+ booking listings are not count data.
+TomTom [Parking Availability](https://docs.tomtom.com/parking-api/documentation/parking-availability/parking-availability-api/parking-availability) requires explicit access. India market support does not confirm individual sites. No Nagpur feed is provisioned.
 
 Run a single polling worker (one backend process). Set backend environment variables only after confirming rights to display and retain counts, measured whole-zone scope, site identity, vehicle scope and verified matching capacity. Keep query strings out of proxy and HTTP debug logs.
 

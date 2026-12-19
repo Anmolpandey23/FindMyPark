@@ -629,7 +629,7 @@ async def routes(mode: Literal['driving', 'walking'], body: RouteInput, db: DB =
     try:
         return await live.public_route(db,mode,[body.start.lat,body.start.lon],[body.end.lat,body.end.lon])
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        raise HTTPException(503, 'Routing provider unavailable; no estimated route fabricated')
+        raise HTTPException(503, 'Road directions are temporarily unavailable. Please try again.')
 
 
 @app.post('/api/v1/geo/search')

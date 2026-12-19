@@ -11,7 +11,7 @@ def test_named_sites_vehicle_and_sources():
                v['occupancy']['state']=='Unknown' and v['source_url'].startswith('https://') for v in bikes)
     assert all('two-wheeler' not in v['name'].lower() for v in cars)
     assert not nagpur_places.nearby(21,79,100,'car')
-    assert [v['venue']['booking'] for v in cars if v['venue']['booking']]==[nagpur_places.PARKPLUS]
+    assert all('booking' not in v['venue'] for v in cars)
     for items,amount in [(cars,'₹40'),(bikes,'₹20')]:
         public=[v for v in items if 'Public' in v['venue']['categories']]
         assert len(public)==3 and all(amount in v['pricing_label'] and 'reported' in v['pricing_label'] for v in public)

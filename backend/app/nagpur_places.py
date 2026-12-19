@@ -5,7 +5,6 @@ from .domain import distance_m
 CITY='https://www.thehitavada.com/Encyc/2026/6/16/parking-crisis-in-nagpur.html'
 METRO='https://timesofindia.indiatimes.com/city/nagpur/nagpur-metros-parking-woes-3200-spots-for-one-lakh-riders/articleshow/116608826.cms'
 WEST='https://thelivenagpur.com/2026/10/22/nagpur-railway-station-opens-mass-underground-parking-facility-at-west-gate/'
-PARKPLUS='https://parkplus.io/p/nagpur/glocal-square-mall'
 SITA='https://thelivenagpur.com/2025/05/21/sitabuldi-multi-level-parking-now-open-commissioner-orders-encroachment-free-zone/'
 ITWARI='https://timesofindia.indiatimes.com/city/nagpur/robotic-facility-to-ease-parking-woes-in-itwari/articleshow/123418683.cms'
 BOTH=['car','two_wheeler']
@@ -22,7 +21,7 @@ def node(n):
 PLACES={
  'glocal':dict(name='Glocal Square Mall · Sitabuldi Interchange parking',categories=['Mall','Metro'],
     address='Sitabuldi, Nagpur',lat=21.1426,lon=79.0824,vehicles=BOTH,source=METRO,
-    pin='https://www.rerainspector.com/projects/1046/P50500011388',booking=PARKPLUS,
+    pin='https://www.rerainspector.com/projects/1046/P50500011388',
     photo='https://upload.wikimedia.org/wikipedia/commons/a/a7/Sitabuldi_metro_station.jpg',
     caption='Sitabuldi Metro station · Santosh4118',credit='https://commons.wikimedia.org/wiki/File:Sitabuldi_metro_station.jpg',
     license='https://creativecommons.org/licenses/by-sa/4.0/'),
@@ -75,7 +74,7 @@ def nearby(lat,lon,radius,vehicle):
         venue=dict(photo=p.get('photo'),caption=p.get('caption'),credit=p.get('credit'),license=p.get('license'),
                    address=p['address'],categories=p['categories'],checked='2026-12-19',
                    rates=[],price_note=note,rateSource=rate['source'] if rate else None,
-                   booking=p.get('booking'),pinSource=p['pin'],reported=True,
+                   pinSource=p['pin'],reported=True,
                    note=('Area marker only. The reference point is a nearby landmark.' if area else 'Venue reference point only.')+
                         ' Parking entrance and current operations are unconfirmed.',
                    directions='https://www.google.com/maps/search/?api=1&query='+quote(p['name']+', Nagpur'))

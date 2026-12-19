@@ -1,4 +1,6 @@
 """Operator-allotted hour windows, independent of measured vacancies."""
+import json
+import os
 from datetime import datetime,timedelta,timezone
 from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException
@@ -103,6 +105,11 @@ def publish(zone_id:str,body:Offer,user=Depends(admin),db=Depends(get_db)):
 
 @router.get('/windows/{zone_id}')
 def offers(zone_id:str,vehicle:Literal['car','two_wheeler'],db=Depends(get_db)):
+    # Only operator-reviewed IDs may link a directory listing to allocated stock.
+    if zone_id.startswith(('venue-', 'osm-')):
+        zone_id = json.loads(os.getenv('BOOKING_ZONE_LINKS', '{}')).get(zone_id)
+        if not zone_id:
+            return []
     rows=db.scalars(select(Window).where(Window.zone_id==zone_id,Window.vehicle==vehicle,
                     Window.start>now().isoformat(),Window.taken<Window.allocation).order_by(Window.start))
     return [{'id':w.id,'start':w.start,'remaining':w.allocation-w.taken,'charge':w.charge,
@@ -160,3 +167,17 @@ def interest(zone_id:str,user=Depends(current_user),db=Depends(get_db)):
 def requests(user=Depends(admin),db=Depends(get_db)):
     return [dict(zone_id=i,name=n,requests=c) for i,n,c in db.execute(
         select(Interest.zone_id,Interest.name,func.count()).group_by(Interest.zone_id,Interest.name))]
+
+
+@router.get('/alerts')
+def alerts(vehicle:Literal['car','two_wheeler'],user=Depends(current_user),db=Depends(get_db)):
+    watches = db.scalars(select(Interest).where(Interest.user_id == user.id)).all()
+    return [dict(id=w.zone_id, name=w.name, offers=offers(w.zone_id, vehicle, db)) for w in watches]
+
+
+@router.delete('/interest/{zone_id}', status_code=204)
+def unsubscribe(zone_id:str,user=Depends(current_user),db=Depends(get_db)):
+    record = db.get(Interest, (user.id, zone_id))
+    if record:
+        db.delete(record)
+        commit(db,user,'stop_booking_alert',zone_id)

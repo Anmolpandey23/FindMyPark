@@ -74,3 +74,19 @@ def test_request_only_and_preview(client,monkeypatch):
     with client.factory() as db:
         assert db.get(ExternalCache,'retry:area:21.15000:79.08000')
     assert client.get('/api/v1/parking/missing/satellite').status_code==404
+
+
+def test_venue_booking_alert(client, monkeypatch):
+    zone, url = publish(client)
+    venue = 'venue-glocal'
+    path = base + 'interest/' + venue
+    assert client.post(path).json()['requested']
+    alerts = base + 'alerts?vehicle=car'
+    assert not client.get(alerts).json()[0]['offers']
+    monkeypatch.setenv('BOOKING_ZONE_LINKS', '{"venue-glocal":"' + zone + '"}')
+    assert client.get(alerts).json()[0]['offers'][0]['remaining'] == 1
+    assert not client.get(base + 'alerts?vehicle=two_wheeler').json()[0]['offers']
+    assert client.post(url).status_code == 201
+    assert not client.get(alerts).json()[0]['offers']
+    assert client.delete(path).status_code == 204
+    assert client.get(alerts).json() == []

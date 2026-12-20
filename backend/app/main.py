@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DB
-from . import management, operators, nagpur_places, venues, bookings, parking_preview, adapters, live, imagery_pipeline, inventory, sources, facilities, occupancy_feed, tomtom
+from . import lanes, management, operators, nagpur_places, venues, bookings, parking_preview, adapters, live, imagery_pipeline, inventory, sources, facilities, occupancy_feed, tomtom
 from .db import Audit, Authorization, Base, Capacity, Consent, Feedback, Imagery, ImageryJob, ParkingTerms, ZoneProfile, CountEvidence, Arrival, CommunityOutcome, ExternalCache, Mobility, MobilityEvidence, Observation, Session, SessionLocal, User, Zone, engine, get_db, now
 from .domain import distance_m, estimate, legal, movement, parse_time
 from .schemas import Input, ArrivalInput, TermsInput, RasterSearch, PlaceSearch, ConsentInput, CountInput, Credentials, Event, FeedbackInput, ImagerySearch, Recommend, RouteInput, ZoneInput
@@ -101,6 +101,7 @@ app.include_router(occupancy_feed.router)
 app.include_router(bookings.router)
 app.include_router(operators.router)
 app.include_router(management.router)
+app.include_router(lanes.router)
 app.include_router(parking_preview.router)
 requests = defaultdict(deque)
 raster_lock = asyncio.Lock()
@@ -329,10 +330,16 @@ async def recommend(body: Recommend, db: DB = Depends(get_db)):
         allowed, eligibility_reason = eligibility(zone, auth, profile_record.data if profile_record else None, body.vehicle, at, body.customer)
         if not allowed:
             continue
+        lane = lanes.lane_info(profile_record, at)
+        if body.lane and (body.mode != 'live' or not lane or profile_record.data.get('access') != 'public'
+                          or body.lane not in ('All lanes', lane['district'])):
+            continue
         distance = distance_m(body.lat, body.lon, zone.lat, zone.lon)
         if distance > body.radius_m:
             continue
         payload = zone_payload(db, zone, at)
+        if lane:
+            payload['lane'] = lane
         terms = payload['pricing']
         if body.price != 'any' and (terms['price_kind'] if terms else 'unknown') != body.price:
             continue

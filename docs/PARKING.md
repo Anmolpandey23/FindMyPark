@@ -66,3 +66,11 @@ See [learning rules and privacy limits](DRIVER_UPDATES.md#adaptive-insights) for
 Sentinel-2 previews support area review. For licensed, georeferenced RGB imagery at 2–15 cm per pixel, the painted-divider detector can propose rectangles between repeated markings aligned with the image axes. Worn, angled or obstructed lines may be missed. Other stripes may produce false positives.
 
 Candidates require review against a survey. They never set access rights, tariffs, capacity or current occupancy. The optional segmentation pipeline requires a separately supplied model. See [imagery processing and limitations](IMAGERY_AND_VOICE.md).
+
+## Side-lane pilot in Nagpur
+
+1. Pick a fixed main-street segment in Sitabuldi, Dharampeth or Sadar. Before publishing nearby lanes, count parked cars on that segment and collect voluntary search times in seconds. Record the weekday, time in IST and a field-sheet reference. Avoid names, plates and travel histories.
+2. Confirm permission with the relevant authority and register the public site in Inventory. In Admin → Side lanes, inspect the pin and record the connecting street, evidence and all five field checks. Recheck after inventory edits and before the earlier of permission expiry or 30 days.
+3. On the driver map, choose the vehicle and destination, then select a district under Side-lane parking. Check the walking route and availability separately. Drivers can use Time my parking search while stationary and share the result voluntarily. The timer does not upload observations.
+4. Repeat counts on the same segment at the same weekday and local time, using the same observation duration. Enter both counts, timing samples and the field reference in Side lanes. Compare median search times and the change in parked cars. Repeat across several weeks and check neighbouring streets for displaced parking. A single comparison cannot establish cause.
+5. Review access reports with residents and shops. Withdraw the lane label to remove it from pilot results. Suspend unsafe parking in Inventory as well.

@@ -114,3 +114,9 @@
 .bayReadings div{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto}
 .bayReadings span{background:#fbe7e4;color:#88241f;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere}
 .bayReadings span[data-state=free]{color:#075740;background:#d9f6e9}
+
+.lane-pilot{margin:12px 0;padding:14px;background:#edf8f4;border:1px solid #c6e4d8;border-radius:14px;color:#103a35}
+.lane-pilot label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.lane-pilot select{padding:9px;border:1px solid #9bbeb2;border-radius:9px;background:white;color:inherit;max-width:100%}
+.lane-pilot summary,.lane-pilot p{font-size:14px;line-height:1.5;margin:8px 0 0}
+.lane-pilot button{padding:9px 12px;border-radius:8px;color:white;background:#126851;margin-top:9px}

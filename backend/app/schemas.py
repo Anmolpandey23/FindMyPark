@@ -19,6 +19,7 @@ class Point(Input):
 
 
 class Recommend(Point):
+    lane: Literal['All lanes', 'Sitabuldi', 'Dharampeth', 'Sadar'] | None = None
     mode: Literal['live', 'demo'] = 'live'
     vehicle: Literal['car', 'two_wheeler'] = 'car'
     radius_m: float = Field(default=5000, gt=0, le=50000)

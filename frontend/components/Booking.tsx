@@ -23,6 +23,7 @@ export function ParkingRow({zone:z,clock}:{zone:Zone;clock:number}){
  const km=z.distance_m===undefined?null:(z.distance_m/1000).toFixed(1);
  const status=parkingStatus(z,clock);
  return <span className="spot-row"><span className="spot-copy"><strong>{z.name}</strong>
+ {z.lane&&<span className="spot-note">Side lane off {z.lane.street} · {z.lane.district}</span>}
  <span className="spot-rate"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><path fill="#26a181" fillRule="evenodd" d="M2 3h10l10 10-9 9L2 11zm6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>{tariff(z)}</span>
  <span className="spot-note">{z.venue?.reported?z.venue.categories.join(' / ')+' · reported':z.venue?'Operator listing':z.legal_status==='approved'?'Verified':z.legal_status==='unverified'?'Permission unverified':z.legal_status.replaceAll('_',' ')} · {activityHint(z,clock)?.label??(status.remaining===null?(z.venue?'No occupancy feed':z.capacity==null?'Capacity not verified':'Waiting for a count'):slotSummary(z,clock))}</span>
  {z.walking_distance_m!==undefined&&<span className="spot-note">{Math.round(z.walking_distance_m)} m walk</span>}</span>

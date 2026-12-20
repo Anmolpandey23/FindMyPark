@@ -1,4 +1,5 @@
 "use client";
+import Lanes from "./Lanes";
 import BayReport from "../../components/BayReport";
 import Link from "next/link";
 import { useState, useEffect, FormEvent } from "react";
@@ -54,6 +55,7 @@ async function api(path: string, body?: unknown) {
   return b;
 }
 export default function Admin() {
+  const [laneRefresh, refreshLanes] = useState(0);
   const [desk, setDesk] = useState<Desk | null>(null),
     [tab, setTab] = useState("Applications"),
     [msg, setMsg] = useState(""),
@@ -173,6 +175,7 @@ export default function Admin() {
                 "Add parking",
                 "Bookings",
                 "Inventory",
+                "Side lanes",
                 "Security",
               ].map((t) => (
                 <button
@@ -183,8 +186,9 @@ export default function Admin() {
                   {t}
                 </button>
               ))}
-              <button onClick={() => act("")}>Refresh ↻</button>
+              <button onClick={() => tab === "Side lanes" ? refreshLanes(n => n + 1) : act("")}>Refresh ↻</button>
             </div>
+            {tab === "Side lanes" && <Lanes key={laneRefresh} api={api} />}
             {tab === "Add parking" && (
               <Direct key={desk.sites.length} sites={desk.sites} act={act} />
             )}

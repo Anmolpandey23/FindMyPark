@@ -63,7 +63,14 @@ export default function Landing(){
  <div className="lead"><div className="location"><Icon name="pin"/>Nagpur, Maharashtra</div>
  <h1>Find parking in <em>Nagpur<span>.</span></em></h1>
  <p>From Sitabuldi to Zero Mile, compare parking prices and get directions right to your destination.</p>
- <Link href={{pathname:"/map",query:{vehicle}}} className="explore"><Icon name="map"/>Browse all parking <Icon name="arrow"/></Link>
+ <div className="role-choice" role="group" aria-label="Choose how to use FindMyPark">
+ <strong>How would you like to get started?</strong>
+ <div>
+ <Link href={{pathname:"/map",query:{vehicle}}}><Icon name="car"/>Continue as driver</Link>
+ <Link href="/operator?register=1">Register as operator <Icon name="arrow"/></Link>
+ </div>
+ <small>Drivers can browse as guests. An admin must verify each operator’s site before it goes live.</small>
+ </div>
  </div>
  <section className="entry" aria-label="Parking search">
  <div className="tabs" data-bike={vehicle==='two_wheeler'}>{['car','two_wheeler'].map(kind=><button key={kind} type="button" aria-pressed={vehicle===kind} onClick={()=>setVehicle(kind)}><Icon name={kind==='car'?'car':'bike'}/>{kind==='car'?'Car':'Two-wheeler'}</button>)}</div>

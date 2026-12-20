@@ -40,6 +40,7 @@ class Price(Input):
 
 
 class Application(Price):
+    address: str | None = Field(default=None, max_length=250)
     name: str = Field(min_length=3, max_length=160)
     lat: float = Field(ge=20.9, le=21.4)
     lon: float = Field(ge=78.8, le=79.4)
@@ -49,7 +50,12 @@ class Application(Price):
     hours: HoursSlot | None
 
 
+class OperatorApplication(Application):
+    address: str = Field(min_length=12, max_length=250)
+
+
 class Review(Input):
+    location_verified: bool = Field(default=False, strict=True)
     approve: bool
     until: datetime | None = None
     source: str = Field(min_length=5, max_length=500)
@@ -87,7 +93,10 @@ def logout(request: Request, response: Response, db=Depends(get_db)):
 
 
 @router.post('/sites')
-def apply(body: Application, user=Depends(account), db=Depends(get_db)):
+def apply(body: OperatorApplication, user=Depends(account), db=Depends(get_db)):
+    body.address = ' '.join(body.address.split())
+    if len(body.address) < 12 or len(body.address.split()) < 2 or not any(c.isalpha() for c in body.address):
+        raise HTTPException(422, 'Enter the full street address and locality of the parking entrance')
     if 'DEMO' in body.name.upper() or len(body.name.strip()) < 3 or len(body.evidence.strip()) < 8:
         raise HTTPException(422, 'Provide a real site name and evidence')
     site = Site(id=uid(), owner=user.id, details=body.model_dump())
@@ -107,6 +116,8 @@ def review(ident: str, body: Review, user=Depends(account), db=Depends(get_db)):
         site.status = 'declined'
         site.details = {**site.details, 'reason': body.source}
     else:
+        if not site.details.get('address') or not body.location_verified:
+            raise HTTPException(422, 'Verify the site address and entrance before approval')
         approve_site(db, user, site, body)
     commit(db, user, site.status, ident)
     return {'zone': site.zone}

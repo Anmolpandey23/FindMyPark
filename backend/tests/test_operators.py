@@ -19,11 +19,17 @@ def test_operator(client, monkeypatch):
     login('owner')
     data=dict(name='Test lot', lat=21.15, lon=79.08, vehicle='car', capacity=2, price=30,
               hours=None, evidence='test only evidence')
+    assert client.post(path+'/sites',json=data).status_code==422
+    assert client.post(path+'/sites',json=dict(data,address=' '*15)).status_code==422
+    data['address']='Example Road, Test locality, Nagpur'
     site=path+'/sites/'+client.post(path+'/sites',json=data).json()['id']
     review=dict(approve=True, until=(now()+timedelta(days=3)).isoformat(), source='test only review')
     assert client.post(site+'/review', json=review).status_code==403
     login('reviewer',True)
     assert len(client.get(path).json()['pending'])==1
+    assert client.get(path).json()['pending'][0]['details']['address']==data['address']
+    assert client.post(site+'/review',json=review).status_code==422
+    review['location_verified']=True
     zone=client.post(site+'/review',json=review).json()['zone']
     assert client.post(site+'/price',json={'price':50}).status_code==404
     login('owner')

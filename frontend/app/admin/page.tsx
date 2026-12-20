@@ -24,6 +24,7 @@ type Site = {
     lon: number;
     price: number;
     hours: { start: string; end: string } | null;
+    address?: string;
     evidence: string;
     reason?: string;
   };
@@ -235,11 +236,16 @@ export default function Admin() {
                           Check entrance ↗
                         </a>
                       </p>
+                      <p>{d.address || (status === "pending" ? "Address missing — request a new submission." : "")}</p>
                       <p>Submitted evidence — {d.evidence}</p>
                       {d.reason && <p>{d.reason}</p>}
                       {status === "pending" && (
                         <form
                           onSubmit={form((v) => {
+                            if (v.decision === "approve" && !v.locationVerified) {
+                              setMsg("Check the entrance and address before approving this site.");
+                              return;
+                            }
                             if (v.decision === "approve" && !v.expiry) {
                               setMsg("Enter the approval expiry date.");
                               return;
@@ -254,6 +260,7 @@ export default function Admin() {
                               )
                             )
                               void act("sites/" + id + "/review", {
+                                location_verified: v.locationVerified === "on",
                                 approve: v.decision === "approve",
                                 source: v.source,
                                 until: v.expiry
@@ -266,7 +273,7 @@ export default function Admin() {
                             Decision
                             <select required name="decision" defaultValue="">
                               <option value="">Choose after review</option>
-                              <option value="approve">
+                              <option disabled={!d.address} value="approve">
                                 I verified ownership, authorization, public
                                 access, price, hours and capacity
                               </option>
@@ -274,6 +281,10 @@ export default function Admin() {
                                 Decline application
                               </option>
                             </select>
+                          </label>
+                          <label>
+                            <input type="checkbox" name="locationVerified" />
+                            I independently checked the street address and entrance pin against the permit or a site visit. Required for approval only.
                           </label>
                           <label>
                             Public source reference for approval or reason for

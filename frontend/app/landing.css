@@ -181,3 +181,16 @@
  .welcome .place-grid a:is(:hover,:focus-visible) .tram{transform:translateX(36px)}
  .welcome .place-grid a:is(:hover,:focus-visible) .plane{transform:translate(32px,-9px)}
 }
+
+.welcome .role-choice {position:relative;z-index:2;display:grid;gap:12px;max-width:530px}
+.welcome .role-choice > div {display:flex;gap:10px;flex-wrap:wrap}
+.welcome .role-choice a {padding:13px 17px;border:1px solid var(--teal);border-radius:12px;background:white;color:var(--teal);font-size:15px}
+.welcome .role-choice a:first-child {background:var(--teal);color:white}
+.welcome .role-choice a:hover {background:var(--deep);color:white}
+.welcome .role-choice svg {width:19px;height:19px}
+.welcome .role-choice small {font-size:14px;line-height:1.45;color:#435f59}
+@media(max-width:840px){
+ .welcome .role-choice {margin:0 auto 24px}
+ .welcome .role-choice > div {justify-content:center}
+}
+@media(max-width:490px){.welcome .role-choice a {width:100%}}

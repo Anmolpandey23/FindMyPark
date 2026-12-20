@@ -13,6 +13,7 @@ type Details = {
   capacity: number;
   price: number;
   hours: { start: string; end: string } | null;
+  address?: string;
   evidence: string;
   reason?: string;
 };
@@ -84,6 +85,7 @@ export default function Operator() {
     [show, setShow] = useState(false),
     [always, setAlways] = useState(false);
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("register") === "1") setSignup(true);
     api()
       .then(setDesk)
       .catch((e) => setMessage(e.message))
@@ -191,7 +193,7 @@ export default function Operator() {
               <h2>{signup ? "Create an operator account" : "Welcome back"}</h2>
               <p>
                 {signup
-                  ? "Add your first area after registration. We verify each site before bookings open."
+                  ? "Only list sites you are authorized to manage. An admin checks the address, entrance and permit before publication."
                   : "Sign in to manage your parking areas."}
               </p>
               <form
@@ -321,12 +323,15 @@ export default function Operator() {
                   <article key={s.id}>
                     <h3>{s.details.name}</h3>
                     {info(s.details)}
+                    <p>{s.details.address || "Address missing — request a new submission."}</p>
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${s.details.lat},${s.details.lon}`} target="_blank" rel="noreferrer">Check entrance ↗</a>
                     <p>
                       {s.email} · {s.details.evidence}
                     </p>
                     <form
                       onSubmit={submit((d) =>
                         api("/sites/" + s.id + "/review", {
+                          location_verified: d.locationVerified === "on",
                           approve: d.decision === "yes",
                           source: d.source,
                           until: d.until ? d.until + "T00:00:00+05:30" : null,
@@ -337,11 +342,15 @@ export default function Operator() {
                         Decision
                         <select name="decision">
                           <option value="no">Decline</option>
-                          <option value="yes">
+                          <option disabled={!s.details.address} value="yes">
                             I verified ownership, public access, hours, price
                             and capacity
                           </option>
                         </select>
+                      </label>
+                      <label>
+                        <input type="checkbox" name="locationVerified" />
+                        I independently checked the street address and entrance pin against the permit or a site visit. Required for approval only.
                       </label>
                       <label>
                         Public evidence reference or decline reason
@@ -563,6 +572,7 @@ export default function Operator() {
                     (v) =>
                       api("/sites", {
                         name: v.name,
+                        address: v.address.trim(),
                         lat: +v.lat,
                         lon: +v.lon,
                         capacity: +v.capacity,
@@ -578,6 +588,11 @@ export default function Operator() {
                     Parking area name
                     <input required name="name" minLength={3} maxLength={160} />
                   </label>
+                  <label>
+                    Full parking entrance address
+                    <input required name="address" minLength={12} maxLength={250} placeholder="Street, locality, Nagpur, PIN code" />
+                  </label>
+                  <p>Use the actual entrance and provide a permit or public record for this site. False listings can be declined.</p>
                   <div className="form-grid">
                     <label>
                       Entrance latitude
